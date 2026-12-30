@@ -310,11 +310,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
       edition,
       populatedVisibleFields
     );
-    const intro =
-      edition === "personal" && profile.fields.coffeeNote.trim()
-        ? `Great meeting you at ${profile.fields.coffeeNote.trim()}! Here’s my contact info:`
-        : `Great connecting with you! Here’s my contact info:`;
-    return `${intro}\n\n${contactBlock}\n\nOpen card & save contact: ${shareUrl}`;
+    return `Great meeting you.\n\n${contactBlock}\n\nOpen card & save contact: ${shareUrl}`;
   }, [profile, edition, populatedVisibleFields, shareUrl]);
 
   const buildHostSmsHref = (rawPhone: string) => {

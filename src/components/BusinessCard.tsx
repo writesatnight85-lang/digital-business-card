@@ -39,7 +39,6 @@ import {
   buildAndroidContactsIntentUrl,
   buildFormattedCopyText,
   buildProfileVCard,
-  buildVisitorReturnVCard,
   downloadTextFile,
   isAndroidBrowser,
 } from "../utils/vcard";
@@ -138,7 +137,6 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
   const [visitorContact, setVisitorContact] = useState("");
   const [whereWeMet, setWhereWeMet] = useState("");
   const [visitorNote, setVisitorNote] = useState("");
-  const [showReturnQr, setShowReturnQr] = useState(false);
   const whereInputRef = useRef<HTMLInputElement | null>(null);
 
   // Pre-fill visitor's "Where We Met" reply with the host's chosen Personal place
@@ -185,17 +183,6 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
   const directProfileVCard = useMemo(
     () => buildProfileVCard(profile, edition, populatedVisibleFields),
     [profile, edition, populatedVisibleFields]
-  );
-
-  const returnVCardString = useMemo(
-    () =>
-      buildVisitorReturnVCard({
-        name: visitorName,
-        contact: visitorContact,
-        whereWeMet,
-        note: visitorNote,
-      }),
-    [visitorName, visitorContact, whereWeMet, visitorNote]
   );
 
   const spawnPop = (
@@ -359,14 +346,9 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
     onToast(`Opening Contacts for ${profile.fullName}...`);
   };
 
-  const handleSubmitExchange = (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveVisitorToLocalPocket = () => {
     const cleanName = visitorName.trim();
-    if (!cleanName) {
-      onToast("Add your name or nickname first.");
-      return;
-    }
-
+    if (!cleanName) return;
     onSaveConnection({
       name: cleanName,
       contact: visitorContact.trim(),
@@ -374,19 +356,6 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
       note: visitorNote.trim(),
       edition,
     });
-    studioAudio.playChime();
-    spawnPop("CONNECTED!", "gold", 50, 26);
-
-    if (isVisitorMode) {
-      setShowReturnQr(true);
-      onToast("Return QR ready! Let Principal Lee scan your screen.");
-    } else {
-      setVisitorName("");
-      setVisitorContact("");
-      setWhereWeMet("");
-      setVisitorNote("");
-      onToast(`Saved ${cleanName} to your local Connections Pocket.`);
-    }
   };
 
   const buildReplyEmailHref = () => {
@@ -910,221 +879,146 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                 )}
 
                 {isVisitorMode && (
-                  <>
-                    {!showReturnQr ? (
-                      <form
-                        id="visitor-handoff-form"
-                        className="handoff-form"
-                        onSubmit={handleSubmitExchange}
+                  <div id="visitor-handoff-form" className="handoff-form">
+                    <div className="field-group">
+                      <label htmlFor="visitor-name-input" className="field-label">
+                        Your Name or Nickname
+                      </label>
+                      <input
+                        id="visitor-name-input"
+                        type="text"
+                        className="studio-input"
+                        placeholder="How should Principal Lee remember you?"
+                        value={visitorName}
+                        onChange={(e) => setVisitorName(e.target.value)}
+                        maxLength={80}
+                      />
+                    </div>
+
+                    <div className="field-group">
+                      <label
+                        htmlFor="visitor-contact-input"
+                        className="field-label"
                       >
-                        <div className="field-group">
-                          <label htmlFor="visitor-name-input" className="field-label">
-                            Your Name or Nickname
-                          </label>
-                          <input
-                            id="visitor-name-input"
-                            type="text"
-                            className="studio-input"
-                            placeholder="How should Principal Lee remember you?"
-                            value={visitorName}
-                            onChange={(e) => setVisitorName(e.target.value)}
-                            maxLength={80}
-                          />
-                        </div>
+                        Your Email or Phone (Optional)
+                      </label>
+                      <input
+                        id="visitor-contact-input"
+                        type="text"
+                        className="studio-input"
+                        placeholder="Only share what you're comfortable sharing"
+                        value={visitorContact}
+                        onChange={(e) => setVisitorContact(e.target.value)}
+                        maxLength={120}
+                      />
+                    </div>
 
-                        <div className="field-group">
-                          <label
-                            htmlFor="visitor-contact-input"
-                            className="field-label"
-                          >
-                            Your Email or Phone (Optional)
-                          </label>
-                          <input
-                            id="visitor-contact-input"
-                            type="text"
-                            className="studio-input"
-                            placeholder="Only share what you're comfortable sharing"
-                            value={visitorContact}
-                            onChange={(e) => setVisitorContact(e.target.value)}
-                            maxLength={120}
-                          />
-                        </div>
-
-                        <div className="field-group">
-                          <label htmlFor="visitor-where-input" className="field-label">
-                            Where We Met
-                          </label>
-                          <input
-                            ref={whereInputRef}
-                            id="visitor-where-input"
-                            type="text"
-                            className="studio-input"
-                            placeholder="Pick an event below or type your own..."
-                            value={whereWeMet}
-                            onChange={(e) => setWhereWeMet(e.target.value)}
-                            maxLength={120}
-                          />
-                          <div className="met-chips-row">
-                            {WHERE_WE_MET_SUGGESTIONS[edition].map((chip) => (
-                              <button
-                                key={chip}
-                                type="button"
-                                className={`met-chip ${
-                                  whereWeMet === chip ? "is-selected" : ""
-                                }`}
-                                onClick={() => {
-                                  studioAudio.playClick();
-                                  setWhereWeMet(chip);
-                                }}
-                              >
-                                {chip}
-                              </button>
-                            ))}
-                            <button
-                              type="button"
-                              className={`met-chip ${
-                                whereWeMet.trim() !== "" &&
-                                !WHERE_WE_MET_SUGGESTIONS[edition].includes(
-                                  whereWeMet
-                                )
-                                  ? "is-selected"
-                                  : ""
-                              }`}
-                              onClick={() => {
-                                studioAudio.playClick();
-                                setWhereWeMet("");
-                                whereInputRef.current?.focus();
-                              }}
-                            >
-                              Other (Write In)
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="field-group">
-                          <label htmlFor="visitor-note-input" className="field-label">
-                            Quick Note (Optional)
-                          </label>
-                          <textarea
-                            id="visitor-note-input"
-                            className="studio-textarea"
-                            placeholder="Great chatting today!"
-                            value={visitorNote}
-                            onChange={(e) => setVisitorNote(e.target.value)}
-                            maxLength={240}
-                          />
-                        </div>
-
-                        {/* Direct Send Choices: Text + Email for Personal; Email ONLY for School & Work */}
-                        <div className="return-qr-actions">
-                          {edition === "personal" && allowedPhone && (
-                            <a
-                              id="btn-send-reply-sms"
-                              href={buildReplySmsHref()}
-                              className="btn-primary"
-                              style={{ textDecoration: "none" }}
-                              onClick={() => {
-                                studioAudio.playChime();
-                                onToast("Opening text message to Michael...");
-                              }}
-                            >
-                              <MessageSquare size={16} />
-                              Send via Text
-                            </a>
-                          )}
-
-                          {allowedEmail && (
-                            <a
-                              id="btn-send-reply-email"
-                              href={buildReplyEmailHref()}
-                              className={
-                                edition === "personal" && allowedPhone
-                                  ? "btn-gold"
-                                  : "btn-primary"
-                              }
-                              style={{ textDecoration: "none" }}
-                              onClick={() => {
-                                studioAudio.playChime();
-                                onToast("Opening email to Michael...");
-                              }}
-                            >
-                              <Send size={16} />
-                              Send via Email
-                            </a>
-                          )}
-                        </div>
-
-                        <button
-                          type="submit"
-                          id="btn-generate-return-qr"
-                          className="btn-secondary"
-                        >
-                          <QrCode size={15} />
-                          Or Show Return QR Code Instead
-                        </button>
-                      </form>
-                    ) : (
-                      <div className="handoff-form">
-                        <QrCanvas
-                          value={returnVCardString}
-                          monogram={visitorName.slice(0, 2) || "HI"}
-                          downloadName="my-return-contact-qr"
-                          caption={`Return card for ${visitorName} · ${
-                            whereWeMet.trim() || "Met today"
-                          }`}
-                          onDownloaded={() => onToast("Saved your return QR image")}
-                        />
-
-                        <p className="back-subtitle" style={{ textAlign: "center" }}>
-                          Hold this up so Principal Lee can scan you straight into
-                          contacts—or send directly below:
-                        </p>
-
-                        <div className="return-qr-actions">
-                          {edition === "personal" && allowedPhone && (
-                            <a
-                              id="btn-send-reply-sms-qr"
-                              href={buildReplySmsHref()}
-                              className="btn-primary"
-                              style={{ textDecoration: "none" }}
-                              onClick={() => studioAudio.playChime()}
-                            >
-                              <MessageSquare size={15} />
-                              Send via Text
-                            </a>
-                          )}
-
-                          {allowedEmail && (
-                            <a
-                              id="btn-send-reply-email-qr"
-                              href={buildReplyEmailHref()}
-                              className={
-                                edition === "personal" && allowedPhone
-                                  ? "btn-gold"
-                                  : "btn-primary"
-                              }
-                              style={{ textDecoration: "none" }}
-                              onClick={() => studioAudio.playChime()}
-                            >
-                              <Send size={15} />
-                              Send via Email
-                            </a>
-                          )}
-
+                    <div className="field-group">
+                      <label htmlFor="visitor-where-input" className="field-label">
+                        Where We Met
+                      </label>
+                      <input
+                        ref={whereInputRef}
+                        id="visitor-where-input"
+                        type="text"
+                        className="studio-input"
+                        placeholder="Pick an event below or type your own..."
+                        value={whereWeMet}
+                        onChange={(e) => setWhereWeMet(e.target.value)}
+                        maxLength={120}
+                      />
+                      <div className="met-chips-row">
+                        {WHERE_WE_MET_SUGGESTIONS[edition].map((chip) => (
                           <button
+                            key={chip}
                             type="button"
-                            className="btn-secondary"
+                            className={`met-chip ${
+                              whereWeMet === chip ? "is-selected" : ""
+                            }`}
                             onClick={() => {
                               studioAudio.playClick();
-                              setShowReturnQr(false);
+                              setWhereWeMet(chip);
                             }}
                           >
-                            Edit My Note
+                            {chip}
                           </button>
-                        </div>
+                        ))}
+                        <button
+                          type="button"
+                          className={`met-chip ${
+                            whereWeMet.trim() !== "" &&
+                            !WHERE_WE_MET_SUGGESTIONS[edition].includes(
+                              whereWeMet
+                            )
+                              ? "is-selected"
+                              : ""
+                          }`}
+                          onClick={() => {
+                            studioAudio.playClick();
+                            setWhereWeMet("");
+                            whereInputRef.current?.focus();
+                          }}
+                        >
+                          Other (Write In)
+                        </button>
                       </div>
-                    )}
-                  </>
+                    </div>
+
+                    <div className="field-group">
+                      <label htmlFor="visitor-note-input" className="field-label">
+                        Quick Note (Optional)
+                      </label>
+                      <textarea
+                        id="visitor-note-input"
+                        className="studio-textarea"
+                        placeholder="Great chatting today!"
+                        value={visitorNote}
+                        onChange={(e) => setVisitorNote(e.target.value)}
+                        maxLength={240}
+                      />
+                    </div>
+
+                    {/* Direct Send Choices: Text + Email for Personal; Email ONLY for School & Work */}
+                    <div className="return-qr-actions">
+                      {edition === "personal" && allowedPhone && (
+                        <a
+                          id="btn-send-reply-sms"
+                          href={buildReplySmsHref()}
+                          className="btn-primary"
+                          style={{ textDecoration: "none" }}
+                          onClick={() => {
+                            saveVisitorToLocalPocket();
+                            studioAudio.playChime();
+                            onToast("Opening text message to Michael...");
+                          }}
+                        >
+                          <MessageSquare size={16} />
+                          Send via Text
+                        </a>
+                      )}
+
+                      {allowedEmail && (
+                        <a
+                          id="btn-send-reply-email"
+                          href={buildReplyEmailHref()}
+                          className={
+                            edition === "personal" && allowedPhone
+                              ? "btn-gold"
+                              : "btn-primary"
+                          }
+                          style={{ textDecoration: "none" }}
+                          onClick={() => {
+                            saveVisitorToLocalPocket();
+                            studioAudio.playChime();
+                            onToast("Opening email to Michael...");
+                          }}
+                        >
+                          <Send size={16} />
+                          Send via Email
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
             </section>

@@ -4,6 +4,7 @@ import {
   Camera,
   Download,
   Image as ImageIcon,
+  KeyRound,
   Palette,
   Pencil,
   RotateCcw,
@@ -13,6 +14,7 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
+import { changeOwnerPasscode } from "../utils/api";
 import {
   AVATAR_FRAMES,
   BACKGROUND_SCENES,
@@ -65,6 +67,9 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
   const [draft, setDraft] = useState<CardProfile>(profile);
   const [imageError, setImageError] = useState<string | null>(null);
   const [busyUpload, setBusyUpload] = useState<"avatar" | "bg" | null>(null);
+  const [currentPin, setCurrentPin] = useState("");
+  const [nextPin, setNextPin] = useState("");
+  const [pinBusy, setPinBusy] = useState(false);
 
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const bgInputRef = useRef<HTMLInputElement | null>(null);
@@ -138,6 +143,24 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
     onClose();
   };
 
+  const handleRotatePasscode = async () => {
+    if (!currentPin.trim() || nextPin.trim().length < 6) {
+      onToast("Enter your current passcode and a new 6+ character passcode.");
+      return;
+    }
+    setPinBusy(true);
+    const res = await changeOwnerPasscode(currentPin.trim(), nextPin.trim());
+    setPinBusy(false);
+    if (!res.ok) {
+      onToast(res.error);
+      return;
+    }
+    studioAudio.playChime();
+    setCurrentPin("");
+    setNextPin("");
+    onToast("Host passcode updated!");
+  };
+
   return (
     <div
       className="modal-backdrop"
@@ -155,8 +178,8 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
               Card Studio
             </h2>
             <p className="modal-sub">
-              Customize your portrait photo, living background, collector card
-              finish, and details. Saved privately on this device.
+              Changes publish live to <strong>card.michaellee.app</strong> so
+              everyone who scans your QR immediately sees your updated look.
             </p>
           </div>
           <button
@@ -566,6 +589,39 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
               ))}
             </div>
 
+            <div className="studio-section-box" style={{ marginTop: 6 }}>
+              <div className="studio-section-head">
+                <KeyRound size={15} color="#cfa15a" />
+                <span>Change Host Passcode</span>
+              </div>
+              <div className="editor-grid">
+                <input
+                  type="password"
+                  className="studio-input"
+                  placeholder="Current passcode"
+                  aria-label="Current host passcode"
+                  value={currentPin}
+                  onChange={(e) => setCurrentPin(e.target.value)}
+                />
+                <input
+                  type="password"
+                  className="studio-input"
+                  placeholder="New passcode (6+ chars)"
+                  aria-label="New host passcode"
+                  value={nextPin}
+                  onChange={(e) => setNextPin(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={pinBusy}
+                onClick={() => void handleRotatePasscode()}
+              >
+                {pinBusy ? "Updating..." : "Update Passcode"}
+              </button>
+            </div>
+
             <div className="modal-footer-actions">
               <button
                 type="button"
@@ -581,7 +637,7 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
               </button>
 
               <button type="submit" className="btn-primary">
-                Save Card Details
+                Save &amp; Publish Live
               </button>
             </div>
           </form>

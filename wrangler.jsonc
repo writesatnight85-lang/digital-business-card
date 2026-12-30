@@ -1,12 +1,21 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "card-michaellee-app",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-30",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "single-page-application"
   },
+  "kv_namespaces": [
+    {
+      "binding": "CARD_KV",
+      "id": "e5a7c4525c0b44d8938048876cca0f2e"
+    }
+  ],
   "routes": [
     {
       "pattern": "card.michaellee.app",

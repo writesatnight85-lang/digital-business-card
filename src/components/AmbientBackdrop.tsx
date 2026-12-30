@@ -21,9 +21,9 @@ interface Particle {
 }
 
 /**
- * Living canvas backdrop behind the card.
- * Renders warm editorial particles (fireflies, drifting oak leaves, or constellations)
- * plus an optional user-uploaded background image with a readability scrim.
+ * Brushed Metallic Gold light-reflecting backdrop + living particle canvas.
+ * Reacts smoothly to real phone tilt (DeviceOrientationEvent gyroscope on Android/iOS)
+ * and mouse movement on desktop so specular light shines across the gold as you move.
  */
 export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
   scene,
@@ -31,6 +31,7 @@ export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
   bgImageDataUrl,
   bgDimOpacity,
 }) => {
+  const sheenLayerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pointerRef = useRef<{ x: number; y: number; active: boolean }>({
     x: 0.5,
@@ -38,6 +39,121 @@ export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
     active: false,
   });
 
+  // Real-time smoothed gyroscope + pointer light reflection loop
+  useEffect(() => {
+    const el = sheenLayerRef.current;
+    if (!el) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    let targetX = 0.5;
+    let targetY = 0.35;
+    let curX = 0.5;
+    let curY = 0.35;
+    let hasSensorInput = false;
+    let lastInputTime = 0;
+
+    const handleOrientation = (e: DeviceOrientationEvent) => {
+      if (e.gamma === null && e.beta === null) return;
+      hasSensorInput = true;
+      lastInputTime = performance.now();
+      // gamma: left/right tilt (-45..45 deg), beta: front/back tilt (10..80 deg typical holding angle)
+      const gamma = Math.max(-42, Math.min(42, e.gamma ?? 0));
+      const beta = Math.max(0, Math.min(90, (e.beta ?? 45) - 5));
+      targetX = 0.5 + (gamma / 42) * 0.46;
+      targetY = 0.1 + (beta / 90) * 0.8;
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      hasSensorInput = true;
+      lastInputTime = performance.now();
+      targetX = e.clientX / Math.max(1, window.innerWidth);
+      targetY = e.clientY / Math.max(1, window.innerHeight);
+    };
+
+    // Android Chrome fires deviceorientation automatically; iOS 13+ activates on first tap
+    const maybeAttachOrientation = () => {
+      window.addEventListener("deviceorientation", handleOrientation, {
+        passive: true,
+      });
+    };
+
+    const devOrientCtor =
+      typeof DeviceOrientationEvent !== "undefined"
+        ? (DeviceOrientationEvent as unknown as {
+            requestPermission?: () => Promise<"granted" | "denied">;
+          })
+        : null;
+
+    let iosPermissionAsked = false;
+    const handleFirstTapForIos = () => {
+      if (iosPermissionAsked || !devOrientCtor?.requestPermission) return;
+      iosPermissionAsked = true;
+      void devOrientCtor
+        .requestPermission()
+        .then((res) => {
+          if (res === "granted") maybeAttachOrientation();
+        })
+        .catch(() => {
+          /* Fallback to gentle ambient shine */
+        });
+    };
+
+    if (devOrientCtor?.requestPermission) {
+      window.addEventListener("pointerdown", handleFirstTapForIos, {
+        passive: true,
+        once: true,
+      });
+    } else {
+      maybeAttachOrientation();
+    }
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+
+    let rafId = 0;
+    const animateLight = (now: number) => {
+      // Gentle living shimmer if lying flat or before sensor input arrives
+      const idle = !hasSensorInput || now - lastInputTime > 3500;
+      if (idle) {
+        const t = now * 0.00055;
+        targetX = 0.5 + Math.sin(t) * 0.34;
+        targetY = 0.42 + Math.cos(t * 0.78) * 0.26;
+      }
+
+      // Exponential smoothing for silky liquid-gold light reflection
+      curX += (targetX - curX) * 0.1;
+      curY += (targetY - curY) * 0.1;
+
+      const angle = 108 + (curX - 0.5) * 64 + (curY - 0.5) * 26;
+      const bandPos = 15 + curX * 70;
+      const glintIntensity = 0.42 + Math.abs(curX - 0.5) * 0.5;
+
+      el.style.setProperty("--gold-x", `${(curX * 100).toFixed(1)}%`);
+      el.style.setProperty("--gold-y", `${(curY * 100).toFixed(1)}%`);
+      el.style.setProperty("--gold-x2", `${((1 - curX) * 100).toFixed(1)}%`);
+      el.style.setProperty("--gold-y2", `${((1 - curY) * 100).toFixed(1)}%`);
+      el.style.setProperty("--gold-angle", `${angle.toFixed(1)}deg`);
+      el.style.setProperty("--gold-band", `${bandPos.toFixed(1)}%`);
+      el.style.setProperty("--gold-glint", glintIntensity.toFixed(2));
+
+      rafId = window.requestAnimationFrame(animateLight);
+    };
+
+    rafId = window.requestAnimationFrame(animateLight);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("deviceorientation", handleOrientation);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handleFirstTapForIos);
+    };
+  }, []);
+
+  // Living ambient particles (subtle warm gold sparks / leaves / stars)
   useEffect(() => {
     if (scene === "calm") return;
     const canvas = canvasRef.current;
@@ -53,7 +169,7 @@ export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    const count = scene === "leaves" ? 18 : scene === "constellation" ? 30 : 34;
+    const count = scene === "leaves" ? 16 : scene === "constellation" ? 26 : 30;
     const particles: Particle[] = Array.from({ length: count }, (_, idx) => ({
       x: Math.random() * width,
       y: Math.random() * height,
@@ -67,10 +183,10 @@ export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
           : (Math.random() - 0.5) * 0.35,
       size:
         scene === "leaves"
-          ? 7 + Math.random() * 6
+          ? 7 + Math.random() * 5
           : scene === "constellation"
             ? 1.5 + Math.random() * 2
-            : 1.8 + Math.random() * 2.8,
+            : 1.8 + Math.random() * 2.6,
       phase: Math.random() * Math.PI * 2,
       spin: (Math.random() - 0.5) * 0.02,
       angle: Math.random() * Math.PI * 2,
@@ -83,11 +199,7 @@ export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      pointerRef.current = {
-        x: e.clientX,
-        y: e.clientY,
-        active: true,
-      };
+      pointerRef.current = { x: e.clientX, y: e.clientY, active: true };
     };
 
     window.addEventListener("resize", onResize);
@@ -100,14 +212,13 @@ export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
       tick += 0.016;
       ctx.clearRect(0, 0, width, height);
 
-      const goldRgb = theme === "dark" ? "207, 161, 90" : "162, 112, 34";
-      const emeraldRgb = theme === "dark" ? "0, 175, 52" : "0, 130, 38";
+      const glintRgb = theme === "dark" ? "255, 238, 192" : "255, 250, 232";
+      const emeraldRgb = theme === "dark" ? "0, 150, 43" : "0, 118, 34";
 
       for (const p of particles) {
         p.phase += 0.025;
         p.angle += p.spin;
 
-        // Gentle drift + subtle pointer sway
         if (scene === "leaves") {
           p.x += p.vx + Math.sin(p.phase) * 0.42;
           p.y += p.vy;
@@ -127,38 +238,31 @@ export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
           }
         }
 
-        // Wrap softly around viewport
         if (p.x < -24) p.x = width + 24;
         if (p.x > width + 24) p.x = -24;
         if (p.y < -24) p.y = height + 24;
         if (p.y > height + 24) p.y = -24;
 
-        const rgb = p.isGold ? goldRgb : emeraldRgb;
+        const rgb = p.isGold ? glintRgb : emeraldRgb;
         const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(p.phase + tick));
 
         if (scene === "leaves") {
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.angle);
-          ctx.fillStyle = `rgba(${rgb}, ${(theme === "dark" ? 0.26 : 0.22) * pulse})`;
+          ctx.fillStyle = `rgba(${rgb}, ${(theme === "dark" ? 0.3 : 0.28) * pulse})`;
           ctx.beginPath();
           ctx.ellipse(0, 0, p.size, p.size * 0.46, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = `rgba(${rgb}, 0.35)`;
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.moveTo(-p.size * 0.8, 0);
-          ctx.lineTo(p.size * 0.8, 0);
-          ctx.stroke();
           ctx.restore();
         } else {
-          ctx.fillStyle = `rgba(${rgb}, ${(theme === "dark" ? 0.55 : 0.42) * pulse})`;
+          ctx.fillStyle = `rgba(${rgb}, ${(theme === "dark" ? 0.6 : 0.55) * pulse})`;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fill();
 
           if (scene === "fireflies") {
-            ctx.fillStyle = `rgba(${rgb}, ${(theme === "dark" ? 0.14 : 0.09) * pulse})`;
+            ctx.fillStyle = `rgba(${rgb}, ${(theme === "dark" ? 0.16 : 0.14) * pulse})`;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size * 3.1, 0, Math.PI * 2);
             ctx.fill();
@@ -166,7 +270,6 @@ export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
         }
       }
 
-      // Draw gentle constellation lines between nearby stars
       if (scene === "constellation") {
         ctx.lineWidth = 0.9;
         for (let i = 0; i < particles.length; i++) {
@@ -175,8 +278,8 @@ export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
             const b = particles[j];
             const d = Math.hypot(a.x - b.x, a.y - b.y);
             if (d < 135) {
-              const alpha = (1 - d / 135) * (theme === "dark" ? 0.18 : 0.14);
-              ctx.strokeStyle = `rgba(${goldRgb}, ${alpha.toFixed(3)})`;
+              const alpha = (1 - d / 135) * 0.22;
+              ctx.strokeStyle = `rgba(${glintRgb}, ${alpha.toFixed(3)})`;
               ctx.beginPath();
               ctx.moveTo(a.x, a.y);
               ctx.lineTo(b.x, b.y);
@@ -201,7 +304,16 @@ export const AmbientBackdrop: React.FC<AmbientBackdropProps> = ({
   const scrimRgb = theme === "dark" ? "14, 20, 16" : "243, 237, 226";
 
   return (
-    <div className="ambient-backdrop-layer" aria-hidden="true">
+    <div ref={sheenLayerRef} className="ambient-backdrop-layer" aria-hidden="true">
+      {/* Default Metallic Gold Light-Reflecting Foil Backdrop */}
+      {!bgImageDataUrl && (
+        <>
+          <div className="gold-foil-base" />
+          <div className="gold-foil-reflection" />
+          <div className="gold-foil-sheen-band" />
+        </>
+      )}
+
       {bgImageDataUrl && (
         <>
           <div

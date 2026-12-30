@@ -400,16 +400,7 @@ export const App: React.FC = () => {
       />
 
       <div className="studio-shell">
-        <header className="studio-header">
-          <div className="studio-brand-mark">
-            <span className="studio-brand-dot" aria-hidden="true" />
-            <span className="studio-brand-label">
-              {isAuthenticatedHost
-                ? "Principal Host Studio"
-                : `${profile.schoolName} · Studio Card`}
-            </span>
-          </div>
-
+        <header className="studio-header is-right-only">
           <div className="studio-header-actions">
             {isAuthenticatedHost && !isPreviewingVisitor && (
               <>
@@ -669,11 +660,6 @@ export const App: React.FC = () => {
             </main>
           </>
         )}
-
-        <footer className="studio-footer">
-          <span>Zero trackers · Privacy-first studio card</span>
-          <span>card.michaellee.app</span>
-        </footer>
 
         {isAuthenticatedHost && editorTab && (
           <ProfileEditorModal

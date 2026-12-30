@@ -164,6 +164,10 @@ button {
   gap: 12px;
 }
 
+.studio-header.is-right-only {
+  justify-content: flex-end;
+}
+
 .studio-brand-mark {
   display: inline-flex;
   align-items: center;
@@ -299,13 +303,112 @@ button {
   flex: 1;
 }
 
-/* Living Ambient Canvas + Custom Photo Backdrop */
+/* Living Ambient Canvas + Reflective Brushed Metallic Gold Backdrop */
 .ambient-backdrop-layer {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  --gold-x: 50%;
+  --gold-y: 35%;
+  --gold-x2: 50%;
+  --gold-y2: 65%;
+  --gold-angle: 125deg;
+  --gold-band: 48%;
+  --gold-glint: 0.55;
+}
+
+/* Rich Brushed Metallic Gold Base — Light & Dark calibrated */
+.gold-foil-base {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--gold-angle),
+    #6b4b18 0%,
+    #9e732b 24%,
+    #cfa15a 48%,
+    #e8c882 62%,
+    #a57931 82%,
+    #684815 100%
+  );
+  transition: filter 260ms ease;
+}
+
+[data-theme="light"] .gold-foil-base {
+  background: linear-gradient(
+    var(--gold-angle),
+    #c69748 0%,
+    #dfc07b 26%,
+    #f6e5b4 48%,
+    #e6c47c 68%,
+    #c8994a 100%
+  );
+}
+
+/* Specular light pools tracking phone tilt / pointer */
+.gold-foil-reflection {
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(
+      62% 48% at var(--gold-x) var(--gold-y),
+      rgba(255, 247, 218, 0.72) 0%,
+      rgba(244, 213, 141, 0.34) 36%,
+      transparent 70%
+    ),
+    radial-gradient(
+      52% 44% at var(--gold-x2) var(--gold-y2),
+      rgba(255, 232, 168, 0.32) 0%,
+      rgba(120, 80, 18, 0.28) 55%,
+      transparent 80%
+    );
+  mix-blend-mode: soft-light;
+}
+
+[data-theme="light"] .gold-foil-reflection {
+  background:
+    radial-gradient(
+      64% 50% at var(--gold-x) var(--gold-y),
+      rgba(255, 253, 242, 0.9) 0%,
+      rgba(255, 242, 198, 0.44) 38%,
+      transparent 72%
+    ),
+    radial-gradient(
+      50% 42% at var(--gold-x2) var(--gold-y2),
+      rgba(255, 248, 224, 0.45) 0%,
+      rgba(176, 124, 42, 0.16) 58%,
+      transparent 82%
+    );
+  mix-blend-mode: screen;
+}
+
+/* Crisp diagonal metallic glint band gliding across as you tilt */
+.gold-foil-sheen-band {
+  position: absolute;
+  inset: 0;
+  opacity: var(--gold-glint);
+  background: linear-gradient(
+    var(--gold-angle),
+    transparent calc(var(--gold-band) - 24%),
+    rgba(255, 248, 222, 0.18) calc(var(--gold-band) - 9%),
+    rgba(255, 252, 238, 0.56) var(--gold-band),
+    rgba(255, 246, 214, 0.18) calc(var(--gold-band) + 9%),
+    transparent calc(var(--gold-band) + 24%)
+  );
+  mix-blend-mode: overlay;
+}
+
+[data-theme="light"] .gold-foil-sheen-band {
+  background: linear-gradient(
+    var(--gold-angle),
+    transparent calc(var(--gold-band) - 24%),
+    rgba(255, 252, 240, 0.25) calc(var(--gold-band) - 8%),
+    rgba(255, 255, 250, 0.72) var(--gold-band),
+    rgba(255, 250, 232, 0.25) calc(var(--gold-band) + 8%),
+    transparent calc(var(--gold-band) + 24%)
+  );
+  mix-blend-mode: soft-light;
 }
 
 .custom-bg-photo {

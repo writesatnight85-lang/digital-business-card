@@ -385,7 +385,7 @@ export const App: React.FC = () => {
             Card Owner Controls
           </button>
         ) : (
-          <span>cardmichaelleeapp.michaellee.app</span>
+          <span>card.michaellee.app</span>
         )}
       </footer>
 

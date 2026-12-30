@@ -6,7 +6,7 @@ import type {
   FieldVisibilityMap,
 } from "../types/card";
 
-export const PUBLIC_CARD_ORIGIN = "https://cardmichaelleeapp.michaellee.app";
+export const PUBLIC_CARD_ORIGIN = "https://card.michaellee.app";
 
 export const FIELD_METADATA: Record<
   ContactFieldKey,

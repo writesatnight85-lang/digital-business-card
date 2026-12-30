@@ -2,9 +2,9 @@ import { defineConfig } from "cf/config";
 
 export default defineConfig({
   worker: {
-    name: "cardmichaelleeapp",
+    name: "card-michaellee-app",
     compatibilityDate: "2026-12-30",
-    domains: ["cardmichaelleeapp.michaellee.app"],
+    domains: ["card.michaellee.app"],
     assets: {
       htmlHandling: "auto-trailing-slash",
       notFoundHandling: "single-page-application",

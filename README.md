@@ -27,4 +27,4 @@ npx cf auth login
 npm run deploy
 ```
 
-Configured in [`cloudflare.config.ts`](cloudflare.config.ts) to deploy as Cloudflare Workers Static Assets to `https://cardmichaelleeapp.michaellee.app` on the free tier.
+Configured in [`cloudflare.config.ts`](cloudflare.config.ts) to deploy as Cloudflare Workers Static Assets to `https://card.michaellee.app` on the free tier.

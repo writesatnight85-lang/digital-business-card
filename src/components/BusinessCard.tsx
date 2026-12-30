@@ -300,6 +300,21 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
     return vcardEndpointUrl;
   }, [profile, edition, populatedVisibleFields, vcardEndpointUrl, whereWeMet]);
 
+  /** Pre-filled SMS link for the Host to text this exact edition's info + link to someone */
+  const hostTextShareHref = useMemo(() => {
+    const contactBlock = buildFormattedCopyText(
+      profile,
+      edition,
+      populatedVisibleFields
+    );
+    const intro =
+      edition === "personal" && profile.fields.coffeeNote.trim()
+        ? `Great meeting you at ${profile.fields.coffeeNote.trim()}! Here’s my contact info:`
+        : `Great connecting with you! Here’s my contact info:`;
+    const body = `${intro}\n\n${contactBlock}\n\nOpen card & save contact: ${shareUrl}`;
+    return `sms:?&body=${encodeURIComponent(body)}`;
+  }, [profile, edition, populatedVisibleFields, shareUrl]);
+
   const handleSaveContactClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     studioAudio.playChime();
     spawnPop("OPENING CONTACTS", "emerald", 32, 78);
@@ -646,35 +661,56 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                 )}
 
                 <div className="card-primary-actions">
-                  <a
-                    id="btn-save-contact"
-                    href={saveContactHref}
-                    className="btn-primary"
-                    style={{ textDecoration: "none" }}
-                    onClick={handleSaveContactClick}
-                  >
-                    <UserPlus size={17} />
-                    Save to Contacts
-                  </a>
+                  {isVisitorMode ? (
+                    <>
+                      <a
+                        id="btn-save-contact"
+                        href={saveContactHref}
+                        className="btn-primary"
+                        style={{ textDecoration: "none" }}
+                        onClick={handleSaveContactClick}
+                      >
+                        <UserPlus size={17} />
+                        Save to Contacts
+                      </a>
 
-                  <button
-                    type="button"
-                    id="btn-flip-to-back"
-                    className="btn-gold"
-                    onClick={onFlipToggle}
-                  >
-                    {isVisitorMode ? (
-                      <>
+                      <button
+                        type="button"
+                        id="btn-flip-to-back"
+                        className="btn-gold"
+                        onClick={onFlipToggle}
+                      >
                         <MessageSquare size={17} />
                         Share Info Back
-                      </>
-                    ) : (
-                      <>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        id="btn-flip-to-back"
+                        className="btn-primary"
+                        onClick={onFlipToggle}
+                      >
                         <QrCode size={17} />
-                        Show QR to Scan
-                      </>
-                    )}
-                  </button>
+                        Scan QR to Add
+                      </button>
+
+                      <a
+                        id="btn-host-text-card"
+                        href={hostTextShareHref}
+                        className="btn-gold"
+                        style={{ textDecoration: "none" }}
+                        onClick={() => {
+                          studioAudio.playChime();
+                          spawnPop("OPENING TEXT", "gold", 74, 78);
+                        }}
+                      >
+                        <MessageSquare size={17} />
+                        Text Contact Info
+                      </a>
+                    </>
+                  )}
                 </div>
 
                 <div className="card-stamp-footer">

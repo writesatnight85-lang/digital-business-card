@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Cloud,
   CloudUpload,
+  Eye,
   Lock,
   Moon,
   Palette,
@@ -91,6 +92,7 @@ export const App: React.FC = () => {
     isHostRoute ? prefsResult.value.lastEdition : urlEdition
   );
   const [isPreviewingVisitor, setIsPreviewingVisitor] = useState<boolean>(false);
+  const [hostStep, setHostStep] = useState<"select" | "confirm">("select");
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
 
   // Visitor mode starts strictly with filtered safe edition fields (never leaks hidden fields)
@@ -253,9 +255,25 @@ export const App: React.FC = () => {
     setIsFlipped((prev) => !prev);
   };
 
-  const handleSelectEdition = (nextEdition: EditionId) => {
+  const handleSelectEdition = (nextEdition: EditionId, autoAdvance: boolean) => {
     setEdition(nextEdition);
-    showToast(`Switched QR to ${EDITIONS[nextEdition].label}`);
+    setIsFlipped(false);
+    if (autoAdvance) {
+      studioAudio.playFlip();
+      setHostStep("confirm");
+    }
+  };
+
+  const handleProceedToConfirm = () => {
+    studioAudio.playFlip();
+    setIsFlipped(false);
+    setHostStep("confirm");
+  };
+
+  const handleBackToSelect = () => {
+    studioAudio.playFlip();
+    setIsFlipped(false);
+    setHostStep("select");
   };
 
   const handleToggleField = (field: ContactFieldKey) => {
@@ -545,62 +563,108 @@ export const App: React.FC = () => {
             )}
 
             <main style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
-              <BusinessCard
-                profile={profile}
-                visuals={visuals}
-                edition={edition}
-                visibleFields={activeVisibleFields}
-                isVisitorMode={effectiveVisitorMode}
-                isFlipped={isFlipped}
-                onFlipToggle={handleFlipToggle}
-                onPreviewVisitor={
-                  isAuthenticatedHost
-                    ? () => {
-                        studioAudio.playFlip();
-                        setIsFlipped(false);
-                        setIsPreviewingVisitor(true);
-                      }
-                    : undefined
-                }
-                onOpenVisualStudio={
-                  isAuthenticatedHost && !isPreviewingVisitor
-                    ? () => {
-                        studioAudio.playClick();
-                        setEditorTab("visuals");
-                      }
-                    : undefined
-                }
-                onSaveConnection={handleSaveConnection}
-                onToast={showToast}
-              />
+              {/* HOST STEP 1: Opening Card ("Who are you meeting?") */}
+              {isAuthenticatedHost && !isPreviewingVisitor && hostStep === "select" ? (
+                <div key="host-step-select" className="host-slide-pane is-from-left">
+                  <HostDock
+                    edition={edition}
+                    visibleFields={visibility[edition]}
+                    savedCount={connections.length}
+                    whereWeMetValue={profile.fields.coffeeNote}
+                    onUpdateWhereWeMet={handleUpdateWhereWeMet}
+                    onSelectEdition={handleSelectEdition}
+                    onProceedToConfirm={handleProceedToConfirm}
+                    onToggleField={handleToggleField}
+                    onOpenVisualStudio={() => {
+                      studioAudio.playClick();
+                      setEditorTab("visuals");
+                    }}
+                    onOpenEditor={() => {
+                      studioAudio.playClick();
+                      setEditorTab("details");
+                    }}
+                    onOpenPocket={() => {
+                      studioAudio.playClick();
+                      setPocketOpen(true);
+                    }}
+                    onEnterVisitorPreview={() => {
+                      studioAudio.playFlip();
+                      setIsFlipped(false);
+                      setIsPreviewingVisitor(true);
+                    }}
+                  />
+                </div>
+              ) : (
+                /* HOST STEP 2 (Confirm & Share) OR VISITOR CARD */
+                <div
+                  key={isAuthenticatedHost ? `host-step-confirm-${edition}` : "visitor-card"}
+                  className={
+                    isAuthenticatedHost && !isPreviewingVisitor
+                      ? "host-slide-pane is-from-right"
+                      : "host-slide-pane"
+                  }
+                >
+                  {isAuthenticatedHost && !isPreviewingVisitor && (
+                    <div id="host-confirm-nav" className="host-confirm-nav">
+                      <button
+                        type="button"
+                        id="btn-host-back-select"
+                        className="dock-utility-btn"
+                        onClick={handleBackToSelect}
+                      >
+                        <ArrowLeft size={14} />
+                        <span>Change Who</span>
+                      </button>
 
-              {isAuthenticatedHost && !isPreviewingVisitor && (
-                <HostDock
-                  edition={edition}
-                  visibleFields={visibility[edition]}
-                  savedCount={connections.length}
-                  whereWeMetValue={profile.fields.coffeeNote}
-                  onUpdateWhereWeMet={handleUpdateWhereWeMet}
-                  onSelectEdition={handleSelectEdition}
-                  onToggleField={handleToggleField}
-                  onOpenVisualStudio={() => {
-                    studioAudio.playClick();
-                    setEditorTab("visuals");
-                  }}
-                  onOpenEditor={() => {
-                    studioAudio.playClick();
-                    setEditorTab("details");
-                  }}
-                  onOpenPocket={() => {
-                    studioAudio.playClick();
-                    setPocketOpen(true);
-                  }}
-                  onEnterVisitorPreview={() => {
-                    studioAudio.playFlip();
-                    setIsFlipped(false);
-                    setIsPreviewingVisitor(true);
-                  }}
-                />
+                      <span className="host-step-caption">
+                        Step 2 · Confirm &amp; Share
+                      </span>
+
+                      <button
+                        type="button"
+                        id="btn-confirm-visitor-preview"
+                        className="dock-utility-btn"
+                        onClick={() => {
+                          studioAudio.playFlip();
+                          setIsFlipped(false);
+                          setIsPreviewingVisitor(true);
+                        }}
+                      >
+                        <Eye size={14} />
+                        <span>Visitor View</span>
+                      </button>
+                    </div>
+                  )}
+
+                  <BusinessCard
+                    profile={profile}
+                    visuals={visuals}
+                    edition={edition}
+                    visibleFields={activeVisibleFields}
+                    isVisitorMode={effectiveVisitorMode}
+                    isFlipped={isFlipped}
+                    onFlipToggle={handleFlipToggle}
+                    onPreviewVisitor={
+                      isAuthenticatedHost
+                        ? () => {
+                            studioAudio.playFlip();
+                            setIsFlipped(false);
+                            setIsPreviewingVisitor(true);
+                          }
+                        : undefined
+                    }
+                    onOpenVisualStudio={
+                      isAuthenticatedHost && !isPreviewingVisitor
+                        ? () => {
+                            studioAudio.playClick();
+                            setEditorTab("visuals");
+                          }
+                        : undefined
+                    }
+                    onSaveConnection={handleSaveConnection}
+                    onToast={showToast}
+                  />
+                </div>
               )}
             </main>
           </>

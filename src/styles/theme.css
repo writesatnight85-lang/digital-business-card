@@ -1592,14 +1592,119 @@ a.contact-value:hover {
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
-  padding: 14px 16px;
+  padding: 16px 18px;
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-soft);
   display: flex;
   flex-direction: column;
+  gap: 13px;
+}
+
+.host-opening-card {
+  border-radius: var(--radius-card);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
+  padding: 22px 20px;
+}
+
+.host-opening-subtitle {
+  margin: -4px 0 2px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.host-edition-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.edition-switch-btn.is-stack-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 14px;
+  min-height: 60px;
+  width: 100%;
+}
+
+.edition-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.edition-row-arrow {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 180ms var(--ease-spring), color 180ms ease;
+}
+
+.edition-switch-btn.is-stack-row:hover .edition-row-arrow,
+.edition-switch-btn.is-stack-row.is-active .edition-row-arrow {
+  transform: translateX(3px);
+  color: var(--text-gold);
+}
+
+/* Smooth 2-Card Host Slide Deck */
+.host-slide-pane {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 12px;
+}
+
+.host-slide-pane.is-from-right {
+  animation: hostSlideRight 360ms var(--ease-spring) both;
+}
+
+.host-slide-pane.is-from-left {
+  animation: hostSlideLeft 360ms var(--ease-spring) both;
+}
+
+@keyframes hostSlideRight {
+  from {
+    opacity: 0;
+    transform: translateX(36px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes hostSlideLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-36px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.host-confirm-nav {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.host-step-caption {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .dock-header-row {

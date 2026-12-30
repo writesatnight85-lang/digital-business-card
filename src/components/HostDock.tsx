@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  ArrowRight,
   BookOpen,
   Check,
   Eye,
@@ -25,7 +26,8 @@ interface HostDockProps {
   savedCount: number;
   whereWeMetValue: string;
   onUpdateWhereWeMet: (place: string) => void;
-  onSelectEdition: (edition: EditionId) => void;
+  onSelectEdition: (edition: EditionId, autoAdvance: boolean) => void;
+  onProceedToConfirm: () => void;
   onToggleField: (field: ContactFieldKey) => void;
   onOpenVisualStudio: () => void;
   onOpenEditor: () => void;
@@ -42,6 +44,7 @@ export const HostDock: React.FC<HostDockProps> = ({
   whereWeMetValue,
   onUpdateWhereWeMet,
   onSelectEdition,
+  onProceedToConfirm,
   onToggleField,
   onOpenVisualStudio,
   onOpenEditor,
@@ -49,6 +52,9 @@ export const HostDock: React.FC<HostDockProps> = ({
   onEnterVisitorPreview,
 }) => {
   const [showPrivacyToggles, setShowPrivacyToggles] = useState(false);
+  const [showPersonalPlaces, setShowPersonalPlaces] = useState(
+    edition === "personal"
+  );
   const [customPlace, setCustomPlace] = useState(whereWeMetValue);
   const visibleSet = new Set(visibleFields);
 
@@ -56,24 +62,46 @@ export const HostDock: React.FC<HostDockProps> = ({
     setCustomPlace(whereWeMetValue);
   }, [whereWeMetValue]);
 
+  const handleEditionTap = (id: EditionId) => {
+    studioAudio.playClick();
+    if (id === "personal") {
+      setShowPersonalPlaces(true);
+      onSelectEdition(id, false);
+    } else {
+      setShowPersonalPlaces(false);
+      onSelectEdition(id, true);
+    }
+  };
+
+  const handlePickPresetPlace = (place: string) => {
+    studioAudio.playChime();
+    setCustomPlace(place);
+    onUpdateWhereWeMet(place);
+    onProceedToConfirm();
+  };
+
   const handleApplyCustomPlace = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = customPlace.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      onProceedToConfirm();
+      return;
+    }
     studioAudio.playChime();
     onUpdateWhereWeMet(trimmed);
+    onProceedToConfirm();
   };
 
   return (
     <section
       id="host-relationship-dock"
-      className="host-dock"
-      aria-label="Card owner sharing controls"
+      className="host-dock host-opening-card"
+      aria-label="Choose who you are meeting"
     >
       <div className="dock-header-row">
         <div className="dock-title-group">
-          <Shield size={14} color="#00962b" />
-          <span>Who are you meeting?</span>
+          <Shield size={15} color="#00962b" />
+          <span>Step 1 · Who are you meeting?</span>
         </div>
 
         <button
@@ -91,7 +119,16 @@ export const HostDock: React.FC<HostDockProps> = ({
         </button>
       </div>
 
-      <div className="dock-edition-grid" role="radiogroup" aria-label="Relationship edition">
+      <p className="host-opening-subtitle">
+        Pick who you’re connecting with—your card will slide in ready to confirm,
+        text, or scan.
+      </p>
+
+      <div
+        className="host-edition-stack"
+        role="radiogroup"
+        aria-label="Relationship edition"
+      >
         {EDITION_ORDER.map((id) => {
           const ed = EDITIONS[id];
           const isActive = id === edition;
@@ -102,29 +139,31 @@ export const HostDock: React.FC<HostDockProps> = ({
               id={`edition-btn-${id}`}
               role="radio"
               aria-checked={isActive}
-              className={`edition-switch-btn ${isActive ? "is-active" : ""} ${
-                id === "personal" ? "is-personal" : ""
-              }`}
-              onClick={() => {
-                studioAudio.playClick();
-                onSelectEdition(id);
-              }}
+              className={`edition-switch-btn is-stack-row ${
+                isActive ? "is-active" : ""
+              } ${id === "personal" ? "is-personal" : ""}`}
+              onClick={() => handleEditionTap(id)}
             >
-              <span className="edition-switch-name">{ed.label}</span>
-              <span className="edition-switch-hint">
-                {id === "personal" ? "Shares personal cell" : "Hides personal cell"}
-              </span>
+              <div className="edition-row-text">
+                <span className="edition-switch-name">{ed.label}</span>
+                <span className="edition-switch-hint">
+                  {id === "personal"
+                    ? "Shares personal cell · pick where we met"
+                    : "Hides personal cell · tap to continue"}
+                </span>
+              </div>
+              <ArrowRight size={17} className="edition-row-arrow" />
             </button>
           );
         })}
       </div>
 
-      {/* Personal & Friends: Quick "Where We Met" Picker shown live on visitor's card */}
-      {edition === "personal" && (
+      {/* Personal & Friends: Pick "Where We Met" then slide right into Confirm & Share */}
+      {(edition === "personal" || showPersonalPlaces) && (
         <div id="personal-where-we-met-picker" className="dock-privacy-drawer">
           <div className="dock-title-group">
             <MapPin size={14} color="#cfa15a" />
-            <span>Where we met (shown on their card)</span>
+            <span>Where did you meet? (tap one to continue)</span>
           </div>
 
           <div className="met-chips-row">
@@ -137,11 +176,7 @@ export const HostDock: React.FC<HostDockProps> = ({
                   type="button"
                   className={`met-chip ${selected ? "is-selected" : ""}`}
                   aria-pressed={selected}
-                  onClick={() => {
-                    studioAudio.playClick();
-                    setCustomPlace(place);
-                    onUpdateWhereWeMet(place);
-                  }}
+                  onClick={() => handlePickPresetPlace(place)}
                 >
                   {place}
                 </button>
@@ -170,7 +205,7 @@ export const HostDock: React.FC<HostDockProps> = ({
               style={{ minHeight: 44, padding: "0 14px", whiteSpace: "nowrap" }}
             >
               <Check size={15} />
-              Set
+              Continue
             </button>
           </form>
         </div>
@@ -179,7 +214,7 @@ export const HostDock: React.FC<HostDockProps> = ({
       {showPrivacyToggles && (
         <div id="privacy-toggles-panel" className="dock-privacy-drawer">
           <span className="field-label">
-            Custom visibility for {EDITIONS[edition].label} (saved on this device)
+            Custom visibility for {EDITIONS[edition].label}
           </span>
           <div className="privacy-toggle-grid">
             {ALL_FIELD_KEYS.map((key) => {

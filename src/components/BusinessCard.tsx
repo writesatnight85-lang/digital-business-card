@@ -130,6 +130,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
 
   // Back face tab state
   const [hostBackTab, setHostBackTab] = useState<"qr" | "log">("qr");
+  const [hostQrMode, setHostQrMode] = useState<"web" | "direct">("web");
   const [visitorName, setVisitorName] = useState("");
   const [visitorContact, setVisitorContact] = useState("");
   const [whereWeMet, setWhereWeMet] = useState("");
@@ -164,6 +165,11 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
     }
     return "";
   }, [visibleFieldSet, profile.fields]);
+
+  const directProfileVCard = useMemo(
+    () => buildProfileVCard(profile, edition, populatedVisibleFields),
+    [profile, edition, populatedVisibleFields]
+  );
 
   const returnVCardString = useMemo(
     () =>
@@ -260,6 +266,18 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
   };
 
   const handleSaveVCard = () => {
+    studioAudio.playChime();
+    spawnPop("OPENING CONTACTS", "emerald", 32, 78);
+
+    // Online: navigate to our real HTTPS /api/vcard endpoint (no `download` attr)
+    // so iOS Safari opens the native Contacts sheet inline and Android Chrome offers instant Open -> Contacts.
+    if (typeof navigator !== "undefined" && navigator.onLine) {
+      window.location.assign(`/api/vcard?v=${encodeURIComponent(edition)}&_=${Date.now()}`);
+      onToast(`Opening ${editionMeta.shortLabel} contact card...`);
+      return;
+    }
+
+    // Offline fallback: generate locally in browser
     const vcf = buildProfileVCard(
       profile,
       edition,
@@ -275,8 +293,6 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
       vcf,
       "text/vcard;charset=utf-8"
     );
-    studioAudio.playChime();
-    spawnPop("SAVED!", "emerald", 32, 78);
     onToast(`Saved ${editionMeta.shortLabel} contact card (.vcf)`);
   };
 
@@ -715,11 +731,40 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
 
                     {hostBackTab === "qr" ? (
                       <>
+                        <div className="met-chips-row" style={{ justifyContent: "center" }}>
+                          <button
+                            type="button"
+                            id="btn-qr-mode-web"
+                            className={`met-chip ${hostQrMode === "web" ? "is-selected" : ""}`}
+                            onClick={() => {
+                              studioAudio.playClick();
+                              setHostQrMode("web");
+                            }}
+                          >
+                            Interactive Web Card QR
+                          </button>
+                          <button
+                            type="button"
+                            id="btn-qr-mode-direct"
+                            className={`met-chip ${hostQrMode === "direct" ? "is-selected" : ""}`}
+                            onClick={() => {
+                              studioAudio.playClick();
+                              setHostQrMode("direct");
+                            }}
+                          >
+                            Instant Camera Contact QR
+                          </button>
+                        </div>
+
                         <QrCanvas
-                          value={shareUrl}
+                          value={hostQrMode === "web" ? shareUrl : directProfileVCard}
                           monogram={profile.monogram}
-                          downloadName={`principal-lee-${edition}-qr`}
-                          caption={shareUrl}
+                          downloadName={`principal-lee-${edition}-${hostQrMode}-qr`}
+                          caption={
+                            hostQrMode === "web"
+                              ? shareUrl
+                              : `Direct Add-to-Contacts QR (${editionMeta.shortLabel})`
+                          }
                           onDownloaded={() =>
                             onToast("Downloaded scannable QR image (.png)")
                           }

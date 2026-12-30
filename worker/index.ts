@@ -5,6 +5,7 @@ import {
   SAMPLE_PROFILE,
   isValidEdition,
 } from "../src/data/sampleProfile";
+import { buildProfileVCard } from "../src/utils/vcard";
 import type {
   CardProfile,
   CardVisuals,
@@ -393,6 +394,35 @@ export default {
       const edition: EditionId = isValidEdition(rawEdition) ? rawEdition : "school";
       const bundle = await loadStoredBundle(env);
       return jsonResponse(buildFilteredVisitorPayload(bundle, edition));
+    }
+
+    // 1b. Direct HTTPS vCard endpoint — opens native Contacts sheet on iOS and instant Open on Android
+    if (url.pathname === "/api/vcard" && request.method === "GET") {
+      const rawEdition = url.searchParams.get("v");
+      const edition: EditionId = isValidEdition(rawEdition) ? rawEdition : "school";
+      const bundle = await loadStoredBundle(env);
+      const filtered = buildFilteredVisitorPayload(bundle, edition);
+      const vcf = buildProfileVCard(
+        filtered.profile,
+        edition,
+        filtered.visibleFields
+      );
+      const slug =
+        filtered.profile.fullName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "contact";
+
+      return new Response(vcf, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/vcard; charset=utf-8",
+          "Content-Disposition": `inline; filename="${slug}-${edition}.vcf"`,
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+        },
+      });
     }
 
     // 2. Owner Auth Status

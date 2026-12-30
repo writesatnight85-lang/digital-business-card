@@ -23,8 +23,7 @@ All public sample details live in one file: [`src/data/sampleProfile.ts`](src/da
 ## Deploying to Cloudflare Workers
 
 ```bash
-npx cf auth login
 npm run deploy
 ```
 
-Configured in [`cloudflare.config.ts`](cloudflare.config.ts) to deploy as Cloudflare Workers Static Assets to `https://card.michaellee.app` on the free tier.
+Configured in [`wrangler.jsonc`](wrangler.jsonc) to deploy as Cloudflare Workers Static Assets to `https://card.michaellee.app` on the free tier, with server request logging disabled for privacy.

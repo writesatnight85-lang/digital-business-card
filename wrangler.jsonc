@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "card-michaellee-app",
+  "compatibility_date": "2026-12-30",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    {
+      "pattern": "card.michaellee.app",
+      "custom_domain": true
+    }
+  ],
+  // Privacy-first school app default: keep server request logging disabled
+  "observability": {
+    "enabled": false
+  }
+}

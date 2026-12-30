@@ -1,5 +1,10 @@
 import type {
+  AvatarFrameId,
+  BackgroundSceneId,
+  CardGameState,
   CardProfile,
+  CardSurfaceId,
+  CardVisuals,
   ContactFieldKey,
   EditionDefinition,
   EditionId,
@@ -7,6 +12,84 @@ import type {
 } from "../types/card";
 
 export const PUBLIC_CARD_ORIGIN = "https://card.michaellee.app";
+
+export const DEFAULT_VISUALS: CardVisuals = {
+  avatarDataUrl: null,
+  avatarFrame: "seal",
+  bgScene: "fireflies",
+  cardSurface: "studio",
+  bgImageDataUrl: null,
+  bgDimOpacity: 0.52,
+};
+
+export const DEFAULT_GAME_STATE: CardGameState = {
+  xp: 0,
+  highFives: 0,
+  stamps: 0,
+  flips: 0,
+};
+
+export const BACKGROUND_SCENES: Array<{
+  id: BackgroundSceneId;
+  label: string;
+  desc: string;
+}> = [
+  { id: "fireflies", label: "Chalk & Gold Dust", desc: "Warm glowing motes drifting around your card" },
+  { id: "leaves", label: "Drifting Oak Leaves", desc: "Animated autumn-gold & emerald leaves" },
+  { id: "constellation", label: "Starlight Compass", desc: "Gentle twinkling brass constellations" },
+  { id: "calm", label: "Calm Paper", desc: "Classic warm studio grain with minimal motion" },
+];
+
+export const CARD_SURFACES: Array<{
+  id: CardSurfaceId;
+  label: string;
+  desc: string;
+}> = [
+  { id: "studio", label: "Chalkboard Studio", desc: "Signature warm dark/alabaster card" },
+  { id: "velvet", label: "Emerald Velvet", desc: "Deep botanical forest-emerald tint" },
+  { id: "foil", label: "Sand-Gold Collector", desc: "Gilded brass foil border & shimmer" },
+  { id: "paper", label: "Cotton Letterpress", desc: "Crisp double-ruled stationery frame" },
+];
+
+export const AVATAR_FRAMES: Array<{
+  id: AvatarFrameId;
+  label: string;
+}> = [
+  { id: "seal", label: "Gold Seal" },
+  { id: "shield", label: "Collector Shield" },
+  { id: "polaroid", label: "Polaroid Pin" },
+];
+
+export interface CardRankInfo {
+  level: number;
+  title: string;
+  currentIntoLevel: number;
+  neededForNext: number;
+  progressPct: number;
+}
+
+const RANK_TITLES = [
+  "Hallway Hello",
+  "Campus Neighbor",
+  "Honor Roll Pal",
+  "Studio Collaborator",
+  "Golden Bell Legend",
+];
+
+export function computeCardRank(xp: number): CardRankInfo {
+  const step = 40;
+  const level = Math.min(RANK_TITLES.length, Math.floor(xp / step) + 1);
+  const title = RANK_TITLES[level - 1];
+  const isMax = level >= RANK_TITLES.length;
+  const currentIntoLevel = isMax ? step : xp % step;
+  return {
+    level,
+    title,
+    currentIntoLevel,
+    neededForNext: step,
+    progressPct: isMax ? 100 : Math.min(100, Math.round((currentIntoLevel / step) * 100)),
+  };
+}
 
 export const FIELD_METADATA: Record<
   ContactFieldKey,
@@ -129,6 +212,11 @@ export const SAMPLE_PROFILE: CardProfile = {
   campusTagline: "Curiosity, Kindness & Craft",
   locationLabel: "Maple Grove Campus · Room 101",
   isSampleData: true,
+  stats: [
+    { label: "OPEN DOOR", value: "100%" },
+    { label: "HIGH-FIVES", value: "∞" },
+    { label: "COFFEE LVL", value: "MAX" },
+  ],
   fields: {
     schoolEmail: "principal.lee@oakridge-sample.edu",
     officePhone: "(555) 014-2890",

@@ -1,6 +1,6 @@
 /**
- * Pure Web Audio API tactile studio synthesizer.
- * Zero external audio files, zero tracking, instant feedback.
+ * Pure Web Audio API game-grade studio synthesizer.
+ * Zero external audio files, zero tracking, escalating combo pitches & fanfare.
  */
 class StudioAudioEngine {
   private ctx: AudioContext | null = null;
@@ -34,20 +34,18 @@ class StudioAudioEngine {
     }
   }
 
-  /** Soft cardstock turn + gentle crisp settle */
+  /** Crisp cardstock flip whoosh + bright settle */
   public playFlip(): void {
     const ctx = this.getContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
-
-    // Short filtered noise puff like heavy cotton stationery turning
-    const bufferSize = Math.floor(ctx.sampleRate * 0.085);
+    const bufferSize = Math.floor(ctx.sampleRate * 0.095);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
       const env = Math.sin((i / bufferSize) * Math.PI);
-      data[i] = (Math.random() * 2 - 1) * env * 0.28;
+      data[i] = (Math.random() * 2 - 1) * env * 0.3;
     }
 
     const noise = ctx.createBufferSource();
@@ -55,49 +53,50 @@ class StudioAudioEngine {
 
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
-    filter.frequency.setValueAtTime(1100, now);
-    filter.frequency.exponentialRampToValueAtTime(2400, now + 0.08);
-    filter.Q.value = 1.4;
+    filter.frequency.setValueAtTime(950, now);
+    filter.frequency.exponentialRampToValueAtTime(2600, now + 0.09);
+    filter.Q.value = 1.3;
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.22, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
 
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
     noise.start(now);
 
-    // Subtle warm wood settle tone
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
     osc.type = "triangle";
-    osc.frequency.setValueAtTime(290, now + 0.02);
-    osc.frequency.exponentialRampToValueAtTime(420, now + 0.09);
-    oscGain.gain.setValueAtTime(0.05, now + 0.02);
-    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.frequency.setValueAtTime(300, now + 0.02);
+    osc.frequency.exponentialRampToValueAtTime(480, now + 0.09);
+    oscGain.gain.setValueAtTime(0.06, now + 0.02);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
 
     osc.connect(oscGain);
     oscGain.connect(ctx.destination);
     osc.start(now + 0.02);
-    osc.stop(now + 0.12);
+    osc.stop(now + 0.13);
   }
 
-  /** Heavy brass seal & ink pad thud with gentle studio resonance */
-  public playStamp(): void {
+  /** Heavy brass seal thud with game-style combo pitch climb */
+  public playStamp(combo = 1): void {
     const ctx = this.getContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
+    const step = Math.min(combo - 1, 8);
+    const pitchScale = Math.pow(1.06, step);
 
-    // Low warm thump
+    // Tactile low impact
     const thump = ctx.createOscillator();
     const thumpGain = ctx.createGain();
     thump.type = "sine";
-    thump.frequency.setValueAtTime(155, now);
+    thump.frequency.setValueAtTime(160 * pitchScale, now);
     thump.frequency.exponentialRampToValueAtTime(48, now + 0.14);
 
-    thumpGain.gain.setValueAtTime(0.32, now);
+    thumpGain.gain.setValueAtTime(0.34, now);
     thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
 
     thump.connect(thumpGain);
@@ -105,29 +104,80 @@ class StudioAudioEngine {
     thump.start(now);
     thump.stop(now + 0.17);
 
-    // Brass harmonic shimmer (gentle vintage desk bell undertone)
+    // Rising brass bell shimmer
     const chime = ctx.createOscillator();
     const chimeGain = ctx.createGain();
     chime.type = "triangle";
-    chime.frequency.setValueAtTime(880, now + 0.015);
-    chime.frequency.exponentialRampToValueAtTime(860, now + 0.28);
+    chime.frequency.setValueAtTime(784 * pitchScale, now + 0.015);
+    chime.frequency.exponentialRampToValueAtTime(760 * pitchScale, now + 0.28);
 
-    chimeGain.gain.setValueAtTime(0.06, now + 0.015);
-    chimeGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.29);
+    chimeGain.gain.setValueAtTime(0.08, now + 0.015);
+    chimeGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.3);
 
     chime.connect(chimeGain);
     chimeGain.connect(ctx.destination);
     chime.start(now + 0.015);
-    chime.stop(now + 0.3);
+    chime.stop(now + 0.31);
   }
 
-  /** Warm two-note marimba chime for Copy / Save Contact / Return QR */
+  /** Playful popping bounce for Hallway High-Five taps on the portrait */
+  public playHighFive(combo = 1): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const pentatonic = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+    const freq = pentatonic[(combo - 1) % pentatonic.length];
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq * 0.72, now);
+    osc.frequency.exponentialRampToValueAtTime(freq, now + 0.045);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+
+  /** Celebratory retro-warm marimba fanfare when Card Level increases */
+  public playLevelUp(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.07;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === notes.length - 1 ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.11, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + (idx === 3 ? 0.48 : 0.24));
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.5);
+    });
+  }
+
+  /** Warm marimba triad for Copy / Save Contact / Return QR */
   public playChime(): void {
     const ctx = this.getContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5 warm major triad
+    const notes = [523.25, 659.25, 783.99];
 
     notes.forEach((freq, idx) => {
       const start = now + idx * 0.055;
@@ -156,7 +206,7 @@ class StudioAudioEngine {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "triangle";
-    osc.frequency.setValueAtTime(620, now);
+    osc.frequency.setValueAtTime(640, now);
     osc.frequency.exponentialRampToValueAtTime(340, now + 0.032);
 
     gain.gain.setValueAtTime(0.08, now);

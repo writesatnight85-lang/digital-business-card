@@ -299,12 +299,512 @@ button {
   flex: 1;
 }
 
+/* Living Ambient Canvas + Custom Photo Backdrop */
+.ambient-backdrop-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.custom-bg-photo {
+  position: absolute;
+  inset: -12px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(4px) saturate(1.06);
+  transform: scale(1.04);
+}
+
+.custom-bg-scrim {
+  position: absolute;
+  inset: 0;
+  transition: background-color 220ms ease;
+}
+
+.ambient-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Living Collector Card Idle Float */
+.card-float-idle {
+  width: 100%;
+  max-width: 520px;
+  animation: cardBreath 5.8s ease-in-out infinite;
+}
+
+.card-float-idle.is-still {
+  animation-play-state: paused;
+}
+
+@keyframes cardBreath {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(0.35deg);
+  }
+}
+
 .card-tilt-wrapper {
+  position: relative;
   width: 100%;
   max-width: 520px;
   transform-style: preserve-3d;
   transition: transform 220ms var(--ease-editorial);
   will-change: transform;
+}
+
+.card-tilt-wrapper.is-tilting {
+  transition: transform 80ms linear;
+}
+
+/* Floating Game Score / Streak Popups */
+.floating-pop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.floating-pop-chip {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  animation: floatPopUp 920ms var(--ease-spring) forwards;
+}
+
+.floating-pop-chip.is-gold {
+  background: var(--brand-gold);
+  color: var(--text-on-gold);
+}
+
+.floating-pop-chip.is-emerald {
+  background: var(--brand-emerald-deep);
+  color: var(--text-on-emerald);
+}
+
+@keyframes floatPopUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.72);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -58px) scale(0.94);
+  }
+}
+
+/* Periodic Warm Foil Shimmer Sweep across Card */
+.card-holo-sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    var(--holo-angle, 118deg),
+    transparent 30%,
+    rgba(207, 161, 90, 0.1) 47%,
+    rgba(0, 150, 43, 0.09) 53%,
+    transparent 70%
+  );
+  background-size: 260% 260%;
+  animation: foilDrift 8.5s ease-in-out infinite;
+}
+
+@keyframes foilDrift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+    opacity: 0.45;
+  }
+  50% {
+    background-position: 100% 50%;
+    opacity: 0.9;
+  }
+}
+
+/* Selectable Card Surface Finishes */
+.card-face.surface-velvet {
+  background: linear-gradient(155deg, #12241a 0%, #172b1f 55%, #111c16 100%);
+  border-color: rgba(0, 150, 43, 0.58);
+}
+
+[data-theme="light"] .card-face.surface-velvet {
+  background: linear-gradient(155deg, #edf6ef 0%, #f5f2e8 60%, #e6efe8 100%);
+  border-color: rgba(0, 121, 35, 0.45);
+}
+
+.card-face.surface-foil {
+  border-width: 2px;
+  border-color: var(--brand-gold);
+  box-shadow: var(--shadow-card), inset 0 0 0 1px rgba(207, 161, 90, 0.25);
+}
+
+.card-face.surface-paper::before {
+  border-style: double;
+  border-width: 3px;
+  border-color: var(--border-strong);
+}
+
+/* Rank Badge + Interactive High-Five Portrait */
+.rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-gold-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--text-gold);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  animation: stampThud 360ms var(--ease-spring) both;
+}
+
+.avatar-stage {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.avatar-interactive-btn {
+  position: relative;
+  padding: 0;
+  width: 88px;
+  height: 88px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 200ms var(--ease-spring);
+}
+
+.avatar-interactive-btn:hover {
+  transform: scale(1.06) rotate(-2deg);
+}
+
+.avatar-interactive-btn:active {
+  transform: scale(0.92);
+}
+
+.avatar-interactive-btn.is-bouncing {
+  animation: highFivePop 420ms var(--ease-spring);
+}
+
+@keyframes highFivePop {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.16) rotate(-6deg);
+  }
+  65% {
+    transform: scale(0.94) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.avatar-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatar-interactive-btn.frame-seal .avatar-photo-img {
+  border-radius: 50%;
+  border: 3px solid var(--brand-gold);
+  box-shadow: 0 0 0 3px var(--brand-emerald-soft);
+}
+
+.avatar-interactive-btn.frame-shield .avatar-photo-img {
+  border-radius: 22px 22px 34px 34px;
+  border: 2.5px solid var(--brand-emerald);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.avatar-interactive-btn.frame-polaroid {
+  padding: 5px 5px 12px;
+  background: #fbf8f2;
+  border-radius: 10px;
+  border: 1px solid rgba(23, 33, 26, 0.16);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.26);
+  transform: rotate(-3deg);
+}
+
+.avatar-interactive-btn.frame-polaroid .avatar-photo-img {
+  border-radius: 5px;
+}
+
+.avatar-tap-hint {
+  position: absolute;
+  bottom: -2px;
+  left: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand-gold);
+  color: var(--text-on-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+.avatar-edit-shortcut {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-card-elevated);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  transition: transform 180ms var(--ease-spring), border-color 160ms ease;
+}
+
+.avatar-edit-shortcut:hover {
+  transform: scale(1.12);
+  border-color: var(--brand-gold);
+}
+
+/* Collector HUD: Mini RPG Stats + Live XP Bar */
+.collector-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+}
+
+.collector-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 6px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.stat-chip-label {
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.stat-chip-val {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-gold);
+  line-height: 1.25;
+}
+
+.xp-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  color: var(--text-muted);
+}
+
+.xp-rank-title {
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.xp-track {
+  flex: 1;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.xp-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--brand-emerald) 0%, var(--brand-gold) 100%);
+  transition: width 360ms var(--ease-spring);
+}
+
+.xp-count {
+  white-space: nowrap;
+  color: var(--text-gold);
+  font-weight: 600;
+}
+
+.stamp-dot.is-star {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.dock-utility-btn.is-accent {
+  border-color: var(--border-strong);
+  background: var(--brand-gold-soft);
+  color: var(--text-primary);
+}
+
+/* Visual Studio Modal Sections */
+.studio-section-box {
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.studio-section-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.photo-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.photo-thumb-preview {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 2px solid var(--brand-gold);
+  background: var(--bg-card);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.photo-thumb-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-thumb-monogram {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.photo-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.visual-option-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.visual-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  text-align: left;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms var(--ease-spring);
+}
+
+.visual-choice-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.visual-choice-card.is-active {
+  border-color: var(--brand-emerald);
+  background: var(--brand-emerald-soft);
+  color: var(--text-primary);
+}
+
+.visual-choice-card strong {
+  font-size: 0.84rem;
+  color: var(--text-primary);
+}
+
+.visual-choice-card span {
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.stat-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stat-editor-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .card-flip-scene {
@@ -1487,8 +1987,15 @@ a.contact-value:hover {
 
   .card-primary-actions,
   .qr-actions-row,
-  .editor-grid {
+  .editor-grid,
+  .visual-option-grid,
+  .stat-editor-grid {
     grid-template-columns: 1fr;
+  }
+
+  .avatar-interactive-btn {
+    width: 72px;
+    height: 72px;
   }
 
   .dock-edition-grid {

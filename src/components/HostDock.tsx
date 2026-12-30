@@ -3,6 +3,7 @@ import {
   BookOpen,
   Eye,
   EyeOff,
+  Palette,
   Pencil,
   Shield,
   SlidersHorizontal,
@@ -21,6 +22,7 @@ interface HostDockProps {
   savedCount: number;
   onSelectEdition: (edition: EditionId) => void;
   onToggleField: (field: ContactFieldKey) => void;
+  onOpenVisualStudio: () => void;
   onOpenEditor: () => void;
   onOpenPocket: () => void;
   onEnterVisitorPreview: () => void;
@@ -34,6 +36,7 @@ export const HostDock: React.FC<HostDockProps> = ({
   savedCount,
   onSelectEdition,
   onToggleField,
+  onOpenVisualStudio,
   onOpenEditor,
   onOpenPocket,
   onEnterVisitorPreview,
@@ -64,7 +67,7 @@ export const HostDock: React.FC<HostDockProps> = ({
           }}
         >
           <SlidersHorizontal size={14} />
-          <span>{showPrivacyToggles ? "Hide Field Toggles" : "Fine-Tune Fields"}</span>
+          <span>{showPrivacyToggles ? "Hide Fields" : "Fine-Tune"}</span>
         </button>
       </div>
 
@@ -128,35 +131,43 @@ export const HostDock: React.FC<HostDockProps> = ({
       <div className="dock-utility-row">
         <button
           type="button"
+          id="btn-open-visual-studio"
+          className="dock-utility-btn is-accent"
+          onClick={onOpenVisualStudio}
+        >
+          <Palette size={14} />
+          <span>Photo &amp; Bg</span>
+        </button>
+
+        <button
+          type="button"
           id="btn-preview-visitor"
           className="dock-utility-btn"
           onClick={onEnterVisitorPreview}
         >
           <Eye size={14} />
-          <span>Preview Visitor Card</span>
+          <span>Visitor View</span>
         </button>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            id="btn-open-editor"
-            className="dock-utility-btn"
-            onClick={onOpenEditor}
-          >
-            <Pencil size={14} />
-            <span>Edit Details</span>
-          </button>
+        <button
+          type="button"
+          id="btn-open-editor"
+          className="dock-utility-btn"
+          onClick={onOpenEditor}
+        >
+          <Pencil size={14} />
+          <span>Edit Info</span>
+        </button>
 
-          <button
-            type="button"
-            id="btn-open-pocket"
-            className="dock-utility-btn"
-            onClick={onOpenPocket}
-          >
-            <BookOpen size={14} />
-            <span>Pocket ({savedCount})</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          id="btn-open-pocket"
+          className="dock-utility-btn"
+          onClick={onOpenPocket}
+        >
+          <BookOpen size={14} />
+          <span>Pocket ({savedCount})</span>
+        </button>
       </div>
     </section>
   );

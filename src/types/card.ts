@@ -11,6 +11,31 @@ export type ContactFieldKey =
   | "personalEmail"
   | "coffeeNote";
 
+export type BackgroundSceneId = "fireflies" | "leaves" | "constellation" | "calm";
+export type CardSurfaceId = "studio" | "velvet" | "foil" | "paper";
+export type AvatarFrameId = "seal" | "shield" | "polaroid";
+
+export interface CardVisuals {
+  avatarDataUrl: string | null;
+  avatarFrame: AvatarFrameId;
+  bgScene: BackgroundSceneId;
+  cardSurface: CardSurfaceId;
+  bgImageDataUrl: string | null;
+  bgDimOpacity: number; // 0.2 to 0.85
+}
+
+export interface CardGameState {
+  xp: number;
+  highFives: number;
+  stamps: number;
+  flips: number;
+}
+
+export interface CardStatBadge {
+  label: string;
+  value: string;
+}
+
 export interface CardProfile {
   fullName: string;
   monogram: string;
@@ -19,6 +44,7 @@ export interface CardProfile {
   campusTagline: string;
   locationLabel: string;
   isSampleData: boolean;
+  stats: CardStatBadge[];
   fields: Record<ContactFieldKey, string>;
   editionNotes: Record<EditionId, string>;
 }

@@ -1,12 +1,16 @@
 import {
+  DEFAULT_GAME_STATE,
   DEFAULT_VISIBILITY,
+  DEFAULT_VISUALS,
   FIELD_METADATA,
   SAMPLE_PROFILE,
   isValidEdition,
 } from "../data/sampleProfile";
 import type {
   AppPreferences,
+  CardGameState,
   CardProfile,
+  CardVisuals,
   ContactFieldKey,
   EditionId,
   FieldVisibilityMap,
@@ -20,6 +24,8 @@ const KEYS = {
   profile: "ml_card_profile_v1",
   visibility: "ml_card_visibility_v1",
   connections: "ml_card_connections_v1",
+  visuals: "ml_card_visuals_v1",
+  game: "ml_card_game_v1",
 } as const;
 
 export interface StorageReadResult<T> {
@@ -101,7 +107,7 @@ export function applyThemeToDocument(theme: ThemeMode): void {
 }
 
 export function loadProfile(): StorageReadResult<CardProfile> {
-  return safeParseJson<CardProfile>(
+  const res = safeParseJson<CardProfile>(
     KEYS.profile,
     SAMPLE_PROFILE,
     (obj): obj is CardProfile => {
@@ -118,6 +124,71 @@ export function loadProfile(): StorageReadResult<CardProfile> {
       );
     }
   );
+  // Ensure older saved profiles get default collector stats seamlessly
+  if (!Array.isArray(res.value.stats) || res.value.stats.length === 0) {
+    res.value = { ...res.value, stats: SAMPLE_PROFILE.stats };
+  }
+  return res;
+}
+
+export function loadVisuals(): StorageReadResult<CardVisuals> {
+  return safeParseJson<CardVisuals>(
+    KEYS.visuals,
+    DEFAULT_VISUALS,
+    (obj): obj is CardVisuals => {
+      if (!obj || typeof obj !== "object") return false;
+      const o = obj as Record<string, unknown>;
+      return (
+        (o.avatarDataUrl === null || typeof o.avatarDataUrl === "string") &&
+        (o.avatarFrame === "seal" ||
+          o.avatarFrame === "shield" ||
+          o.avatarFrame === "polaroid") &&
+        (o.bgScene === "fireflies" ||
+          o.bgScene === "leaves" ||
+          o.bgScene === "constellation" ||
+          o.bgScene === "calm") &&
+        (o.cardSurface === "studio" ||
+          o.cardSurface === "velvet" ||
+          o.cardSurface === "foil" ||
+          o.cardSurface === "paper") &&
+        (o.bgImageDataUrl === null || typeof o.bgImageDataUrl === "string") &&
+        typeof o.bgDimOpacity === "number"
+      );
+    }
+  );
+}
+
+export function saveVisuals(visuals: CardVisuals): boolean {
+  return safeWriteJson(KEYS.visuals, visuals);
+}
+
+export function resetVisualsStorage(): void {
+  try {
+    window.localStorage.removeItem(KEYS.visuals);
+  } catch {
+    /* Ignore */
+  }
+}
+
+export function loadGameState(): StorageReadResult<CardGameState> {
+  return safeParseJson<CardGameState>(
+    KEYS.game,
+    DEFAULT_GAME_STATE,
+    (obj): obj is CardGameState => {
+      if (!obj || typeof obj !== "object") return false;
+      const o = obj as Record<string, unknown>;
+      return (
+        typeof o.xp === "number" &&
+        typeof o.highFives === "number" &&
+        typeof o.stamps === "number" &&
+        typeof o.flips === "number"
+      );
+    }
+  );
+}
+
+export function saveGameState(game: CardGameState): boolean {
+  return safeWriteJson(KEYS.game, game);
 }
 
 export function saveProfile(profile: CardProfile): boolean {

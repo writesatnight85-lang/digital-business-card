@@ -1,41 +1,73 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
+  Camera,
   Download,
+  Image as ImageIcon,
+  Palette,
+  Pencil,
   RotateCcw,
+  Sparkles,
   Trash2,
   Upload,
   UserPlus,
   X,
 } from "lucide-react";
-import { EDITIONS, FIELD_METADATA, SAMPLE_PROFILE } from "../data/sampleProfile";
+import {
+  AVATAR_FRAMES,
+  BACKGROUND_SCENES,
+  CARD_SURFACES,
+  DEFAULT_VISUALS,
+  EDITIONS,
+  FIELD_METADATA,
+  SAMPLE_PROFILE,
+} from "../data/sampleProfile";
 import type {
   CardProfile,
+  CardVisuals,
   ContactFieldKey,
   SavedConnection,
 } from "../types/card";
+import {
+  processAvatarImage,
+  processBackgroundImage,
+} from "../utils/imageTools";
 import { studioAudio } from "../utils/sound";
 import { parseImportedConnections } from "../utils/storage";
 import { buildConnectionVCard, downloadTextFile } from "../utils/vcard";
 
 /* ==========================================================================
-   Profile Studio Editor Modal
+   Card & Visual Studio Modal (Picture, Background, Contact & Collector Stats)
    ========================================================================== */
 
 interface ProfileEditorModalProps {
+  initialTab: "visuals" | "details";
   profile: CardProfile;
-  onSave: (updated: CardProfile) => void;
-  onResetSample: () => void;
+  visuals: CardVisuals;
+  onSaveProfile: (updated: CardProfile) => void;
+  onUpdateVisuals: (updated: CardVisuals) => void;
+  onResetAll: () => void;
   onClose: () => void;
+  onToast: (msg: string) => void;
 }
 
 export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
+  initialTab,
   profile,
-  onSave,
-  onResetSample,
+  visuals,
+  onSaveProfile,
+  onUpdateVisuals,
+  onResetAll,
   onClose,
+  onToast,
 }) => {
+  const [activeTab, setActiveTab] = useState<"visuals" | "details">(initialTab);
   const [draft, setDraft] = useState<CardProfile>(profile);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [busyUpload, setBusyUpload] = useState<"avatar" | "bg" | null>(null);
+
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const bgInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -56,10 +88,53 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const updateStat = (idx: number, part: "label" | "value", val: string) => {
+    setDraft((prev) => {
+      const nextStats = prev.stats.map((s, i) =>
+        i === idx ? { ...s, [part]: val } : s
+      );
+      return { ...prev, stats: nextStats };
+    });
+  };
+
+  const handleAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImageError(null);
+    setBusyUpload("avatar");
+    const result = await processAvatarImage(file);
+    setBusyUpload(null);
+    if (!result.ok) {
+      setImageError(result.error);
+      return;
+    }
+    studioAudio.playChime();
+    onUpdateVisuals({ ...visuals, avatarDataUrl: result.dataUrl });
+    onToast("Portrait photo updated!");
+  };
+
+  const handleBgFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImageError(null);
+    setBusyUpload("bg");
+    const result = await processBackgroundImage(file);
+    setBusyUpload(null);
+    if (!result.ok) {
+      setImageError(result.error);
+      return;
+    }
+    studioAudio.playChime();
+    onUpdateVisuals({ ...visuals, bgImageDataUrl: result.dataUrl });
+    onToast("Custom background updated!");
+  };
+
+  const handleSubmitDetails = (e: React.FormEvent) => {
     e.preventDefault();
     studioAudio.playChime();
-    onSave(draft);
+    onSaveProfile(draft);
     onClose();
   };
 
@@ -77,138 +152,440 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
         <div className="modal-header">
           <div>
             <h2 id="editor-modal-title" className="modal-title">
-              Customize Card Details
+              Card Studio
             </h2>
             <p className="modal-sub">
-              Changes save right in this browser’s local storage for testing. To
-              update the public card for everyone who scans your QR, edit{" "}
-              <code>src/data/sampleProfile.ts</code>.
+              Customize your portrait photo, living background, collector card
+              finish, and details. Saved privately on this device.
             </p>
           </div>
           <button
             type="button"
             className="modal-close-btn"
             onClick={onClose}
-            aria-label="Close card editor"
+            aria-label="Close card studio"
           >
             <X size={18} />
           </button>
         </div>
 
-        <form className="handoff-form" onSubmit={handleSubmit}>
-          <div className="editor-grid">
-            <div className="field-group">
-              <label htmlFor="edit-fullname" className="field-label">
-                Full Name
-              </label>
-              <input
-                id="edit-fullname"
-                className="studio-input"
-                value={draft.fullName}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    isSampleData: false,
-                    fullName: e.target.value,
-                  })
-                }
-              />
+        <div className="handoff-tabs" role="tablist">
+          <button
+            type="button"
+            id="tab-studio-visuals"
+            role="tab"
+            aria-selected={activeTab === "visuals"}
+            className={`handoff-tab-btn ${activeTab === "visuals" ? "is-active" : ""}`}
+            onClick={() => {
+              studioAudio.playClick();
+              setActiveTab("visuals");
+            }}
+          >
+            <Palette size={15} />
+            Picture &amp; Background
+          </button>
+          <button
+            type="button"
+            id="tab-studio-details"
+            role="tab"
+            aria-selected={activeTab === "details"}
+            className={`handoff-tab-btn ${activeTab === "details" ? "is-active" : ""}`}
+            onClick={() => {
+              studioAudio.playClick();
+              setActiveTab("details");
+            }}
+          >
+            <Pencil size={15} />
+            Contact &amp; Stats
+          </button>
+        </div>
+
+        {imageError && (
+          <div className="studio-banner" role="alert">
+            <span>{imageError}</span>
+          </div>
+        )}
+
+        {/* ==================== TAB 1: PICTURE & BACKGROUND ==================== */}
+        {activeTab === "visuals" && (
+          <div className="handoff-form">
+            {/* Portrait Picture Section */}
+            <div className="studio-section-box">
+              <div className="studio-section-head">
+                <Camera size={15} color="#cfa15a" />
+                <span>Card Picture / Portrait</span>
+              </div>
+
+              <div className="photo-upload-row">
+                <div className="photo-thumb-preview">
+                  {visuals.avatarDataUrl ? (
+                    <img
+                      src={visuals.avatarDataUrl}
+                      alt="Uploaded portrait preview"
+                    />
+                  ) : (
+                    <span className="photo-thumb-monogram">
+                      {profile.monogram || "ML"}
+                    </span>
+                  )}
+                </div>
+
+                <div className="photo-upload-actions">
+                  <button
+                    type="button"
+                    id="btn-upload-avatar"
+                    className="btn-primary"
+                    disabled={busyUpload === "avatar"}
+                    onClick={() => avatarInputRef.current?.click()}
+                  >
+                    <Upload size={15} />
+                    {busyUpload === "avatar"
+                      ? "Processing..."
+                      : visuals.avatarDataUrl
+                        ? "Change Photo"
+                        : "Upload Photo"}
+                  </button>
+
+                  {visuals.avatarDataUrl && (
+                    <button
+                      type="button"
+                      id="btn-remove-avatar"
+                      className="btn-secondary"
+                      onClick={() => {
+                        studioAudio.playClick();
+                        onUpdateVisuals({ ...visuals, avatarDataUrl: null });
+                        onToast("Switched back to animated Principal's Crest");
+                      }}
+                    >
+                      <Trash2 size={14} />
+                      Use Crest
+                    </button>
+                  )}
+
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: "none" }}
+                    onChange={(e) => void handleAvatarFile(e)}
+                  />
+                </div>
+              </div>
+
+              <div className="field-group" style={{ marginTop: 6 }}>
+                <span className="field-label">Portrait Frame</span>
+                <div className="met-chips-row">
+                  {AVATAR_FRAMES.map((frame) => (
+                    <button
+                      key={frame.id}
+                      type="button"
+                      className={`met-chip ${
+                        visuals.avatarFrame === frame.id ? "is-selected" : ""
+                      }`}
+                      onClick={() => {
+                        studioAudio.playClick();
+                        onUpdateVisuals({ ...visuals, avatarFrame: frame.id });
+                      }}
+                    >
+                      {frame.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            <div className="field-group">
-              <label htmlFor="edit-monogram" className="field-label">
-                Crest Monogram
-              </label>
-              <input
-                id="edit-monogram"
-                className="studio-input"
-                maxLength={3}
-                value={draft.monogram}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    isSampleData: false,
-                    monogram: e.target.value,
-                  })
-                }
-              />
+            {/* Living Animated Background Section */}
+            <div className="studio-section-box">
+              <div className="studio-section-head">
+                <Sparkles size={15} color="#00962b" />
+                <span>Living Animated Background</span>
+              </div>
+
+              <div className="visual-option-grid">
+                {BACKGROUND_SCENES.map((sc) => (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    id={`btn-scene-${sc.id}`}
+                    className={`visual-choice-card ${
+                      visuals.bgScene === sc.id ? "is-active" : ""
+                    }`}
+                    onClick={() => {
+                      studioAudio.playClick();
+                      onUpdateVisuals({ ...visuals, bgScene: sc.id });
+                    }}
+                  >
+                    <strong>{sc.label}</strong>
+                    <span>{sc.desc}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="field-group">
-              <label htmlFor="edit-role" className="field-label">
-                Role / Title
-              </label>
-              <input
-                id="edit-role"
-                className="studio-input"
-                value={draft.roleTitle}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    isSampleData: false,
-                    roleTitle: e.target.value,
-                  })
-                }
-              />
+            {/* Collector Card Finish */}
+            <div className="studio-section-box">
+              <div className="studio-section-head">
+                <Palette size={15} color="#cfa15a" />
+                <span>Card Surface Finish</span>
+              </div>
+
+              <div className="visual-option-grid">
+                {CARD_SURFACES.map((sf) => (
+                  <button
+                    key={sf.id}
+                    type="button"
+                    id={`btn-surface-${sf.id}`}
+                    className={`visual-choice-card ${
+                      visuals.cardSurface === sf.id ? "is-active" : ""
+                    }`}
+                    onClick={() => {
+                      studioAudio.playClick();
+                      onUpdateVisuals({ ...visuals, cardSurface: sf.id });
+                    }}
+                  >
+                    <strong>{sf.label}</strong>
+                    <span>{sf.desc}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="field-group">
-              <label htmlFor="edit-school" className="field-label">
-                School Name
-              </label>
-              <input
-                id="edit-school"
-                className="studio-input"
-                value={draft.schoolName}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    isSampleData: false,
-                    schoolName: e.target.value,
-                  })
-                }
-              />
-            </div>
+            {/* Custom Background Photo */}
+            <div className="studio-section-box">
+              <div className="studio-section-head">
+                <ImageIcon size={15} color="#cfa15a" />
+                <span>Custom Background Image</span>
+              </div>
 
-            {(Object.keys(FIELD_METADATA) as ContactFieldKey[]).map((key) => (
-              <div
-                key={key}
-                className={`field-group ${
-                  key === "coffeeNote" ? "editor-full" : ""
-                }`}
-              >
-                <label htmlFor={`edit-field-${key}`} className="field-label">
-                  {FIELD_METADATA[key].label}
-                </label>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  id="btn-upload-bg"
+                  className="btn-secondary"
+                  disabled={busyUpload === "bg"}
+                  onClick={() => bgInputRef.current?.click()}
+                >
+                  <Upload size={15} />
+                  {busyUpload === "bg"
+                    ? "Processing..."
+                    : visuals.bgImageDataUrl
+                      ? "Change Background Photo"
+                      : "Upload Background Photo"}
+                </button>
+
+                {visuals.bgImageDataUrl && (
+                  <button
+                    type="button"
+                    id="btn-remove-bg"
+                    className="btn-secondary"
+                    onClick={() => {
+                      studioAudio.playClick();
+                      onUpdateVisuals({ ...visuals, bgImageDataUrl: null });
+                      onToast("Cleared custom background photo");
+                    }}
+                  >
+                    <Trash2 size={14} />
+                    Remove Photo
+                  </button>
+                )}
+
                 <input
-                  id={`edit-field-${key}`}
-                  className="studio-input"
-                  value={draft.fields[key]}
-                  onChange={(e) => updateField(key, e.target.value)}
+                  ref={bgInputRef}
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={(e) => void handleBgFile(e)}
                 />
               </div>
-            ))}
-          </div>
 
-          <div className="modal-footer-actions">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => {
-                studioAudio.playClick();
-                setDraft(SAMPLE_PROFILE);
-                onResetSample();
-              }}
-            >
-              <RotateCcw size={15} />
-              Reset Sample Data
-            </button>
+              {visuals.bgImageDataUrl && (
+                <div className="field-group" style={{ marginTop: 8 }}>
+                  <label htmlFor="bg-dim-slider" className="field-label">
+                    Background Soften / Dim ({Math.round(visuals.bgDimOpacity * 100)}%)
+                  </label>
+                  <input
+                    id="bg-dim-slider"
+                    type="range"
+                    min={0.2}
+                    max={0.85}
+                    step={0.05}
+                    value={visuals.bgDimOpacity}
+                    onChange={(e) =>
+                      onUpdateVisuals({
+                        ...visuals,
+                        bgDimOpacity: Number(e.target.value),
+                      })
+                    }
+                  />
+                </div>
+              )}
+            </div>
 
-            <button type="submit" className="btn-primary">
-              Save Local Preview
-            </button>
+            <div className="modal-footer-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  studioAudio.playClick();
+                  onUpdateVisuals(DEFAULT_VISUALS);
+                  onToast("Restored default look & scene");
+                }}
+              >
+                <RotateCcw size={15} />
+                Reset Look
+              </button>
+
+              <button type="button" className="btn-primary" onClick={onClose}>
+                Done
+              </button>
+            </div>
           </div>
-        </form>
+        )}
+
+        {/* ==================== TAB 2: CONTACT & STATS ==================== */}
+        {activeTab === "details" && (
+          <form className="handoff-form" onSubmit={handleSubmitDetails}>
+            <div className="editor-grid">
+              <div className="field-group">
+                <label htmlFor="edit-fullname" className="field-label">
+                  Full Name
+                </label>
+                <input
+                  id="edit-fullname"
+                  className="studio-input"
+                  value={draft.fullName}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      isSampleData: false,
+                      fullName: e.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              <div className="field-group">
+                <label htmlFor="edit-monogram" className="field-label">
+                  Crest Monogram
+                </label>
+                <input
+                  id="edit-monogram"
+                  className="studio-input"
+                  maxLength={3}
+                  value={draft.monogram}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      isSampleData: false,
+                      monogram: e.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              <div className="field-group">
+                <label htmlFor="edit-role" className="field-label">
+                  Role / Title
+                </label>
+                <input
+                  id="edit-role"
+                  className="studio-input"
+                  value={draft.roleTitle}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      isSampleData: false,
+                      roleTitle: e.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              <div className="field-group">
+                <label htmlFor="edit-school" className="field-label">
+                  School Name
+                </label>
+                <input
+                  id="edit-school"
+                  className="studio-input"
+                  value={draft.schoolName}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      isSampleData: false,
+                      schoolName: e.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              {/* Fun Collector Card Stats */}
+              <div className="field-group editor-full">
+                <span className="field-label">Collector Card Fun Stats (3 Badges)</span>
+                <div className="stat-editor-grid">
+                  {draft.stats.slice(0, 3).map((st, idx) => (
+                    <div key={idx} className="stat-editor-pair">
+                      <input
+                        className="studio-input"
+                        aria-label={`Stat ${idx + 1} label`}
+                        placeholder="Label"
+                        maxLength={14}
+                        value={st.label}
+                        onChange={(e) => updateStat(idx, "label", e.target.value)}
+                      />
+                      <input
+                        className="studio-input"
+                        aria-label={`Stat ${idx + 1} value`}
+                        placeholder="Value"
+                        maxLength={8}
+                        value={st.value}
+                        onChange={(e) => updateStat(idx, "value", e.target.value)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {(Object.keys(FIELD_METADATA) as ContactFieldKey[]).map((key) => (
+                <div
+                  key={key}
+                  className={`field-group ${
+                    key === "coffeeNote" ? "editor-full" : ""
+                  }`}
+                >
+                  <label htmlFor={`edit-field-${key}`} className="field-label">
+                    {FIELD_METADATA[key].label}
+                  </label>
+                  <input
+                    id={`edit-field-${key}`}
+                    className="studio-input"
+                    value={draft.fields[key]}
+                    onChange={(e) => updateField(key, e.target.value)}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="modal-footer-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  studioAudio.playClick();
+                  setDraft(SAMPLE_PROFILE);
+                  onResetAll();
+                }}
+              >
+                <RotateCcw size={15} />
+                Reset Sample Data
+              </button>
+
+              <button type="submit" className="btn-primary">
+                Save Card Details
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

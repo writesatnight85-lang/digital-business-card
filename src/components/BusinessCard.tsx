@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftRight,
-  BookmarkPlus,
   Camera,
   Check,
   Clock,
@@ -131,8 +130,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
   // Copy feedback state
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Back face tab state
-  const [hostBackTab, setHostBackTab] = useState<"qr" | "log">("qr");
+  // Back face QR & visitor share state
   const [hostQrMode, setHostQrMode] = useState<"direct" | "web">("direct");
   const [smsSheetOpen, setSmsSheetOpen] = useState(false);
   const [smsRecipient, setSmsRecipient] = useState("");
@@ -812,207 +810,86 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
 
                 {!isVisitorMode && (
                   <>
-                    <div className="handoff-tabs" role="tablist">
+                    <div className="met-chips-row" style={{ justifyContent: "center" }}>
                       <button
                         type="button"
-                        role="tab"
-                        aria-selected={hostBackTab === "qr"}
-                        className={`handoff-tab-btn ${
-                          hostBackTab === "qr" ? "is-active" : ""
-                        }`}
+                        id="btn-qr-mode-direct"
+                        className={`met-chip ${hostQrMode === "direct" ? "is-selected" : ""}`}
                         onClick={() => {
                           studioAudio.playClick();
-                          setHostBackTab("qr");
+                          setHostQrMode("direct");
                         }}
                       >
-                        <QrCode size={15} />
-                        Scannable QR
+                        Instant Camera Contact QR
                       </button>
                       <button
                         type="button"
-                        role="tab"
-                        aria-selected={hostBackTab === "log"}
-                        className={`handoff-tab-btn ${
-                          hostBackTab === "log" ? "is-active" : ""
-                        }`}
+                        id="btn-qr-mode-web"
+                        className={`met-chip ${hostQrMode === "web" ? "is-selected" : ""}`}
                         onClick={() => {
                           studioAudio.playClick();
-                          setHostBackTab("log");
+                          setHostQrMode("web");
                         }}
                       >
-                        <BookmarkPlus size={15} />
-                        Remember Who I Met
+                        Web Card QR (Backup)
                       </button>
                     </div>
 
-                    {hostBackTab === "qr" ? (
-                      <>
-                        <div className="met-chips-row" style={{ justifyContent: "center" }}>
-                          <button
-                            type="button"
-                            id="btn-qr-mode-direct"
-                            className={`met-chip ${hostQrMode === "direct" ? "is-selected" : ""}`}
-                            onClick={() => {
-                              studioAudio.playClick();
-                              setHostQrMode("direct");
-                            }}
-                          >
-                            Instant Camera Contact QR
-                          </button>
-                          <button
-                            type="button"
-                            id="btn-qr-mode-web"
-                            className={`met-chip ${hostQrMode === "web" ? "is-selected" : ""}`}
-                            onClick={() => {
-                              studioAudio.playClick();
-                              setHostQrMode("web");
-                            }}
-                          >
-                            Web Card QR (Backup)
-                          </button>
-                        </div>
+                    <QrCanvas
+                      value={hostQrMode === "web" ? shareUrl : directProfileVCard}
+                      monogram={profile.monogram}
+                      downloadName={`principal-lee-${edition}-${hostQrMode}-qr`}
+                      caption={
+                        hostQrMode === "web"
+                          ? shareUrl
+                          : `Direct Add-to-Contacts QR (${editionMeta.shortLabel})`
+                      }
+                      onDownloaded={() =>
+                        onToast("Downloaded scannable QR image (.png)")
+                      }
+                    />
 
-                        <QrCanvas
-                          value={hostQrMode === "web" ? shareUrl : directProfileVCard}
-                          monogram={profile.monogram}
-                          downloadName={`principal-lee-${edition}-${hostQrMode}-qr`}
-                          caption={
-                            hostQrMode === "web"
-                              ? shareUrl
-                              : `Direct Add-to-Contacts QR (${editionMeta.shortLabel})`
-                          }
-                          onDownloaded={() =>
-                            onToast("Downloaded scannable QR image (.png)")
-                          }
-                        />
+                    <div className="privacy-reassurance-line">
+                      <ShieldCheck size={15} color="#00962b" />
+                      <span>
+                        <strong>{populatedVisibleFields.length} fields shared</strong>{" "}
+                        · {editionMeta.privacySummary}
+                      </span>
+                    </div>
 
-                        <div className="privacy-reassurance-line">
-                          <ShieldCheck size={15} color="#00962b" />
-                          <span>
-                            <strong>{populatedVisibleFields.length} fields shared</strong>{" "}
-                            · {editionMeta.privacySummary}
-                          </span>
-                        </div>
+                    <div className="qr-actions-row">
+                      <button
+                        type="button"
+                        id="btn-copy-edition-link"
+                        className="btn-secondary"
+                        onClick={() =>
+                          void copyToClipboard(
+                            shareUrl,
+                            "share-url",
+                            `Copied ${editionMeta.shortLabel} card link`
+                          )
+                        }
+                      >
+                        {copiedKey === "share-url" ? (
+                          <Check size={15} />
+                        ) : (
+                          <Copy size={15} />
+                        )}
+                        Copy Card Link
+                      </button>
 
-                        <div className="qr-actions-row">
-                          <button
-                            type="button"
-                            id="btn-copy-edition-link"
-                            className="btn-secondary"
-                            onClick={() =>
-                              void copyToClipboard(
-                                shareUrl,
-                                "share-url",
-                                `Copied ${editionMeta.shortLabel} card link`
-                              )
-                            }
-                          >
-                            {copiedKey === "share-url" ? (
-                              <Check size={15} />
-                            ) : (
-                              <Copy size={15} />
-                            )}
-                            Copy Card Link
-                          </button>
-
-                          {onPreviewVisitor && (
-                            <button
-                              type="button"
-                              id="btn-preview-visitor-from-qr"
-                              className="btn-primary"
-                              onClick={onPreviewVisitor}
-                            >
-                              <Eye size={15} />
-                              Preview Their View
-                            </button>
-                          )}
-                        </div>
-                      </>
-                    ) : (
-                      <form className="handoff-form" onSubmit={handleSubmitExchange}>
-                        <div className="field-group">
-                          <label htmlFor="host-met-name" className="field-label">
-                            Name or Nickname *
-                          </label>
-                          <input
-                            id="host-met-name"
-                            type="text"
-                            className="studio-input"
-                            placeholder="e.g. Jordan Rivera (Sample)"
-                            value={visitorName}
-                            onChange={(e) => setVisitorName(e.target.value)}
-                            maxLength={80}
-                            required
-                          />
-                        </div>
-
-                        <div className="field-group">
-                          <label htmlFor="host-met-contact" className="field-label">
-                            Email or Phone (Optional)
-                          </label>
-                          <input
-                            id="host-met-contact"
-                            type="text"
-                            className="studio-input"
-                            placeholder="email@example.com or (555) 012-3456"
-                            value={visitorContact}
-                            onChange={(e) => setVisitorContact(e.target.value)}
-                            maxLength={120}
-                          />
-                        </div>
-
-                        <div className="field-group">
-                          <label htmlFor="host-met-where" className="field-label">
-                            Where We Met
-                          </label>
-                          <input
-                            id="host-met-where"
-                            type="text"
-                            className="studio-input"
-                            placeholder="e.g. Back-to-School Night"
-                            value={whereWeMet}
-                            onChange={(e) => setWhereWeMet(e.target.value)}
-                            maxLength={120}
-                          />
-                          <div className="met-chips-row">
-                            {WHERE_WE_MET_SUGGESTIONS[edition].map((chip) => (
-                              <button
-                                key={chip}
-                                type="button"
-                                className={`met-chip ${
-                                  whereWeMet === chip ? "is-selected" : ""
-                                }`}
-                                onClick={() => {
-                                  studioAudio.playClick();
-                                  setWhereWeMet(chip);
-                                }}
-                              >
-                                {chip}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="field-group">
-                          <label htmlFor="host-met-note" className="field-label">
-                            Quick Memory Note
-                          </label>
-                          <textarea
-                            id="host-met-note"
-                            className="studio-textarea"
-                            placeholder="Something to remember next time we chat..."
-                            value={visitorNote}
-                            onChange={(e) => setVisitorNote(e.target.value)}
-                            maxLength={240}
-                          />
-                        </div>
-
-                        <button type="submit" className="btn-primary">
-                          <BookmarkPlus size={16} />
-                          Save to Local Pocket
+                      {onPreviewVisitor && (
+                        <button
+                          type="button"
+                          id="btn-preview-visitor-from-qr"
+                          className="btn-primary"
+                          onClick={onPreviewVisitor}
+                        >
+                          <Eye size={15} />
+                          Preview Their View
                         </button>
-                      </form>
-                    )}
+                      )}
+                    </div>
                   </>
                 )}
 

@@ -485,20 +485,26 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                     <p className="hero-school">
                       {edition === "personal"
                         ? profile.campusTagline
-                        : `${profile.schoolName} · ${profile.locationLabel}`}
+                        : profile.locationLabel.trim()
+                          ? `${profile.schoolName} · ${profile.locationLabel.trim()}`
+                          : profile.schoolName}
                     </p>
                   </div>
                 </div>
 
-                <blockquote className="card-quote-box">
-                  <p className="card-quote-text">
-                    “{profile.editionNotes[edition]}”
-                  </p>
-                  <div className="card-tagline-micro">
-                    <Sparkles size={12} color="#cfa15a" />
-                    <span>{profile.campusTagline}</span>
-                  </div>
-                </blockquote>
+                {profile.editionNotes[edition]?.trim() && (
+                  <blockquote className="card-quote-box">
+                    <p className="card-quote-text">
+                      “{profile.editionNotes[edition]}”
+                    </p>
+                    {profile.campusTagline.trim() && (
+                      <div className="card-tagline-micro">
+                        <Sparkles size={12} color="#cfa15a" />
+                        <span>{profile.campusTagline}</span>
+                      </div>
+                    )}
+                  </blockquote>
+                )}
 
                 <div
                   id="card-contact-fields"

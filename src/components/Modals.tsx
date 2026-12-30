@@ -533,6 +533,107 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
                 />
               </div>
 
+              <div className="field-group">
+                <label htmlFor="edit-location" className="field-label">
+                  Office / Campus Location (Optional)
+                </label>
+                <input
+                  id="edit-location"
+                  className="studio-input"
+                  placeholder="e.g., Main Office (or leave blank)"
+                  value={draft.locationLabel}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      isSampleData: false,
+                      locationLabel: e.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              <div className="field-group">
+                <label htmlFor="edit-tagline" className="field-label">
+                  Motto / Tagline (Optional)
+                </label>
+                <input
+                  id="edit-tagline"
+                  className="studio-input"
+                  placeholder="e.g., Curiosity, Kindness & Craft"
+                  value={draft.campusTagline}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      isSampleData: false,
+                      campusTagline: e.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              <div className="field-group editor-full">
+                <label htmlFor="edit-note-school" className="field-label">
+                  School &amp; Families Quote
+                </label>
+                <textarea
+                  id="edit-note-school"
+                  className="studio-textarea"
+                  value={draft.editionNotes.school}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      isSampleData: false,
+                      editionNotes: {
+                        ...draft.editionNotes,
+                        school: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+
+              <div className="field-group editor-full">
+                <label htmlFor="edit-note-work" className="field-label">
+                  Work &amp; Educators Quote
+                </label>
+                <textarea
+                  id="edit-note-work"
+                  className="studio-textarea"
+                  value={draft.editionNotes.work}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      isSampleData: false,
+                      editionNotes: {
+                        ...draft.editionNotes,
+                        work: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+
+              <div className="field-group editor-full">
+                <label htmlFor="edit-note-personal" className="field-label">
+                  Personal &amp; Friends Quote
+                </label>
+                <textarea
+                  id="edit-note-personal"
+                  className="studio-textarea"
+                  value={draft.editionNotes.personal}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      isSampleData: false,
+                      editionNotes: {
+                        ...draft.editionNotes,
+                        personal: e.target.value,
+                      },
+                    })
+                  }
+                />
+              </div>
+
               {(Object.keys(FIELD_METADATA) as ContactFieldKey[]).map((key) => (
                 <div
                   key={key}

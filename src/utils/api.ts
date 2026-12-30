@@ -38,10 +38,13 @@ export async function fetchVisitorCard(
   edition: EditionId
 ): Promise<VisitorCardPayload | null> {
   try {
-    const res = await fetch(`/api/card?v=${encodeURIComponent(edition)}`, {
-      method: "GET",
-      cache: "no-store",
-    });
+    const res = await fetch(
+      `/api/card?v=${encodeURIComponent(edition)}&_=${Date.now()}`,
+      {
+        method: "GET",
+        cache: "no-store",
+      }
+    );
     if (!res.ok) return null;
     return await parseJsonSafe<VisitorCardPayload>(res);
   } catch {
@@ -51,7 +54,7 @@ export async function fetchVisitorCard(
 
 export async function fetchOwnerStatus(): Promise<OwnerStatusResponse | null> {
   try {
-    const res = await fetch("/api/owner/status", {
+    const res = await fetch(`/api/owner/status?_=${Date.now()}`, {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store",
@@ -116,7 +119,7 @@ export async function logoutOwner(): Promise<void> {
 
 export async function fetchOwnerState(): Promise<OwnerStatePayload | null> {
   try {
-    const res = await fetch("/api/owner/state", {
+    const res = await fetch(`/api/owner/state?_=${Date.now()}`, {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store",

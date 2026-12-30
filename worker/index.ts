@@ -371,7 +371,20 @@ export default {
     const isHttps = url.protocol === "https:";
 
     if (!url.pathname.startsWith("/api/")) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      const headers = new Headers(assetRes.headers);
+      headers.set("X-Content-Type-Options", "nosniff");
+      headers.set("X-Frame-Options", "DENY");
+      headers.set("Referrer-Policy", "no-referrer");
+      const ct = headers.get("Content-Type") || "";
+      if (ct.includes("text/html")) {
+        headers.set("Cache-Control", "no-store");
+      }
+      return new Response(assetRes.body, {
+        status: assetRes.status,
+        statusText: assetRes.statusText,
+        headers,
+      });
     }
 
     // 1. Public Visitor Card API — strictly filters out hidden fields server-side

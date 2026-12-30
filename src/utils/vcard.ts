@@ -154,6 +154,81 @@ export function buildConnectionVCard(conn: SavedConnection): string {
   });
 }
 
+/**
+ * Builds an on-device Android Chrome Intent URI that launches the native
+ * Google Contacts "Create contact" screen directly (zero .vcf download).
+ * Only includes fields visible in the active edition.
+ */
+export function buildAndroidContactsIntentUrl(
+  profile: CardProfile,
+  edition: EditionId,
+  visibleFields: ContactFieldKey[],
+  fallbackUrl: string,
+  whereWeMet?: string
+): string {
+  const visible = new Set<ContactFieldKey>(visibleFields);
+  const parts: string[] = [
+    "action=android.intent.action.INSERT",
+    "type=vnd.android.cursor.dir/raw_contact",
+  ];
+
+  const addExtra = (key: string, value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    parts.push(`S.${key}=${encodeURIComponent(trimmed)}`);
+  };
+
+  addExtra("name", profile.fullName);
+
+  if (edition !== "personal") {
+    addExtra("company", profile.schoolName);
+    addExtra("job_title", profile.roleTitle);
+  }
+
+  // Pick the primary visible phone for this edition
+  const phone =
+    (visible.has("personalCell") && profile.fields.personalCell.trim()) ||
+    (visible.has("deskPhone") && profile.fields.deskPhone.trim()) ||
+    (visible.has("officePhone") && profile.fields.officePhone.trim()) ||
+    "";
+  if (phone) addExtra("phone", cleanPhone(phone));
+
+  // Pick the primary visible email for this edition
+  const email =
+    (visible.has("personalEmail") && profile.fields.personalEmail.trim()) ||
+    (visible.has("schoolEmail") && profile.fields.schoolEmail.trim()) ||
+    "";
+  if (email) addExtra("email", email);
+
+  // Build concise contact notes (including Where We Met / Website / Open Hours)
+  const noteBits: string[] = [];
+  const metPlace =
+    (whereWeMet && whereWeMet.trim()) ||
+    (visible.has("coffeeNote") ? profile.fields.coffeeNote.trim() : "");
+  if (metPlace) noteBits.push(`Met at: ${metPlace}`);
+  if (visible.has("officeHours") && profile.fields.officeHours.trim()) {
+    noteBits.push(`Open Hours: ${profile.fields.officeHours.trim()}`);
+  }
+  if (visible.has("schoolWebsite") && profile.fields.schoolWebsite.trim()) {
+    noteBits.push(`Website: ${profile.fields.schoolWebsite.trim()}`);
+  }
+  if (visible.has("linkedIn") && profile.fields.linkedIn.trim()) {
+    noteBits.push(`LinkedIn: ${profile.fields.linkedIn.trim()}`);
+  }
+  if (noteBits.length > 0) {
+    addExtra("notes", noteBits.join(" · "));
+  }
+
+  addExtra("browser_fallback_url", fallbackUrl);
+
+  return `intent://#Intent;${parts.join(";")};end`;
+}
+
+export function isAndroidBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /android/i.test(navigator.userAgent || "");
+}
+
 export function downloadTextFile(
   filename: string,
   content: string,

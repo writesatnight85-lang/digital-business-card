@@ -36,10 +36,12 @@ import type {
 } from "../types/card";
 import { studioAudio } from "../utils/sound";
 import {
+  buildAndroidContactsIntentUrl,
   buildFormattedCopyText,
   buildProfileVCard,
   buildVisitorReturnVCard,
   downloadTextFile,
+  isAndroidBrowser,
 } from "../utils/vcard";
 import { PrincipalCrest } from "./PrincipalCrest";
 import { QrCanvas } from "./QrCanvas";
@@ -277,35 +279,58 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
     }
   };
 
-  const handleSaveVCard = () => {
+  const vcardEndpointUrl = useMemo(() => {
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://card.michaellee.app";
+    return `${origin}/api/vcard?v=${encodeURIComponent(edition)}`;
+  }, [edition]);
+
+  const saveContactHref = useMemo(() => {
+    if (isAndroidBrowser()) {
+      return buildAndroidContactsIntentUrl(
+        profile,
+        edition,
+        populatedVisibleFields,
+        vcardEndpointUrl,
+        whereWeMet.trim() || undefined
+      );
+    }
+    return vcardEndpointUrl;
+  }, [profile, edition, populatedVisibleFields, vcardEndpointUrl, whereWeMet]);
+
+  const handleSaveContactClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     studioAudio.playChime();
     spawnPop("OPENING CONTACTS", "emerald", 32, 78);
 
-    // Online: navigate to our real HTTPS /api/vcard endpoint (no `download` attr)
-    // so iOS Safari opens the native Contacts sheet inline and Android Chrome offers instant Open -> Contacts.
-    if (typeof navigator !== "undefined" && navigator.onLine) {
-      window.location.assign(`/api/vcard?v=${encodeURIComponent(edition)}&_=${Date.now()}`);
-      onToast(`Opening ${editionMeta.shortLabel} contact card...`);
+    // Offline fallback when not using an Android on-device intent
+    if (
+      !isAndroidBrowser() &&
+      typeof navigator !== "undefined" &&
+      !navigator.onLine
+    ) {
+      e.preventDefault();
+      const vcf = buildProfileVCard(
+        profile,
+        edition,
+        populatedVisibleFields,
+        whereWeMet.trim() || undefined
+      );
+      const slug = profile.fullName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      downloadTextFile(
+        `${slug || "contact"}-${edition}.vcf`,
+        vcf,
+        "text/vcard;charset=utf-8"
+      );
+      onToast(`Saved ${editionMeta.shortLabel} contact card (.vcf)`);
       return;
     }
 
-    // Offline fallback: generate locally in browser
-    const vcf = buildProfileVCard(
-      profile,
-      edition,
-      populatedVisibleFields,
-      whereWeMet.trim() || undefined
-    );
-    const slug = profile.fullName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-    downloadTextFile(
-      `${slug || "contact"}-${edition}.vcf`,
-      vcf,
-      "text/vcard;charset=utf-8"
-    );
-    onToast(`Saved ${editionMeta.shortLabel} contact card (.vcf)`);
+    onToast(`Opening Contacts for ${profile.fullName}...`);
   };
 
   const handleSubmitExchange = (e: React.FormEvent) => {
@@ -606,15 +631,16 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                 </div>
 
                 <div className="card-primary-actions">
-                  <button
-                    type="button"
+                  <a
                     id="btn-save-contact"
+                    href={saveContactHref}
                     className="btn-primary"
-                    onClick={handleSaveVCard}
+                    style={{ textDecoration: "none" }}
+                    onClick={handleSaveContactClick}
                   >
                     <UserPlus size={17} />
                     Save to Contacts
-                  </button>
+                  </a>
 
                   <button
                     type="button"

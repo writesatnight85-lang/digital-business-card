@@ -81,14 +81,14 @@ export function buildProfileVCard(
   }
 
   const noteParts: string[] = [];
-  if (whereWeMet && whereWeMet.trim()) {
-    noteParts.push(`Met at: ${whereWeMet.trim()}`);
+  const metPlace =
+    (whereWeMet && whereWeMet.trim()) ||
+    (visible.has("coffeeNote") ? profile.fields.coffeeNote.trim() : "");
+  if (metPlace) {
+    noteParts.push(`Met at: ${metPlace}`);
   }
   if (visible.has("officeHours") && profile.fields.officeHours.trim()) {
     noteParts.push(`Open Hours: ${profile.fields.officeHours.trim()}`);
-  }
-  if (visible.has("coffeeNote") && profile.fields.coffeeNote.trim()) {
-    noteParts.push(`Favorite Coffee Spot: ${profile.fields.coffeeNote.trim()}`);
   }
   noteParts.push(`${EDITIONS[edition].label} Card`);
 
@@ -190,7 +190,7 @@ export function buildFormattedCopyText(
     ["officeHours", "Open Hours"],
     ["schoolWebsite", "Web"],
     ["linkedIn", "LinkedIn"],
-    ["coffeeNote", "Coffee"],
+    ["coffeeNote", "Where We Met"],
   ];
 
   for (const [key, label] of fieldOrder) {

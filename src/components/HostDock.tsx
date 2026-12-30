@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   BookOpen,
+  Check,
   Eye,
   EyeOff,
+  MapPin,
   Palette,
   Pencil,
   Shield,
@@ -12,6 +14,7 @@ import {
   EDITIONS,
   EDITION_ORDER,
   FIELD_METADATA,
+  PERSONAL_MET_PRESETS,
 } from "../data/sampleProfile";
 import type { ContactFieldKey, EditionId } from "../types/card";
 import { studioAudio } from "../utils/sound";
@@ -20,6 +23,8 @@ interface HostDockProps {
   edition: EditionId;
   visibleFields: ContactFieldKey[];
   savedCount: number;
+  whereWeMetValue: string;
+  onUpdateWhereWeMet: (place: string) => void;
   onSelectEdition: (edition: EditionId) => void;
   onToggleField: (field: ContactFieldKey) => void;
   onOpenVisualStudio: () => void;
@@ -34,6 +39,8 @@ export const HostDock: React.FC<HostDockProps> = ({
   edition,
   visibleFields,
   savedCount,
+  whereWeMetValue,
+  onUpdateWhereWeMet,
   onSelectEdition,
   onToggleField,
   onOpenVisualStudio,
@@ -42,7 +49,20 @@ export const HostDock: React.FC<HostDockProps> = ({
   onEnterVisitorPreview,
 }) => {
   const [showPrivacyToggles, setShowPrivacyToggles] = useState(false);
+  const [customPlace, setCustomPlace] = useState(whereWeMetValue);
   const visibleSet = new Set(visibleFields);
+
+  useEffect(() => {
+    setCustomPlace(whereWeMetValue);
+  }, [whereWeMetValue]);
+
+  const handleApplyCustomPlace = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = customPlace.trim();
+    if (!trimmed) return;
+    studioAudio.playChime();
+    onUpdateWhereWeMet(trimmed);
+  };
 
   return (
     <section
@@ -98,6 +118,63 @@ export const HostDock: React.FC<HostDockProps> = ({
           );
         })}
       </div>
+
+      {/* Personal & Friends: Quick "Where We Met" Picker shown live on visitor's card */}
+      {edition === "personal" && (
+        <div id="personal-where-we-met-picker" className="dock-privacy-drawer">
+          <div className="dock-title-group">
+            <MapPin size={14} color="#cfa15a" />
+            <span>Where we met (shown on their card)</span>
+          </div>
+
+          <div className="met-chips-row">
+            {PERSONAL_MET_PRESETS.map((place) => {
+              const selected =
+                whereWeMetValue.trim().toLowerCase() === place.toLowerCase();
+              return (
+                <button
+                  key={place}
+                  type="button"
+                  className={`met-chip ${selected ? "is-selected" : ""}`}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    studioAudio.playClick();
+                    setCustomPlace(place);
+                    onUpdateWhereWeMet(place);
+                  }}
+                >
+                  {place}
+                </button>
+              );
+            })}
+          </div>
+
+          <form
+            className="custom-place-row"
+            onSubmit={handleApplyCustomPlace}
+          >
+            <input
+              id="input-custom-where-we-met"
+              type="text"
+              className="studio-input"
+              placeholder="Or type a custom place (e.g., Farmers Market)..."
+              aria-label="Custom place where we met"
+              maxLength={100}
+              value={customPlace}
+              onChange={(e) => setCustomPlace(e.target.value)}
+            />
+            <button
+              type="submit"
+              id="btn-apply-custom-place"
+              className="btn-primary"
+              style={{ minHeight: 44, padding: "0 14px", whiteSpace: "nowrap" }}
+            >
+              <Check size={15} />
+              Set
+            </button>
+          </form>
+        </div>
+      )}
 
       {showPrivacyToggles && (
         <div id="privacy-toggles-panel" className="dock-privacy-drawer">

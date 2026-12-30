@@ -279,6 +279,19 @@ export const App: React.FC = () => {
     void syncLiveToCloud(updated, visibility, visuals, "Published live to card.michaellee.app!");
   };
 
+  const handleUpdateWhereWeMet = (place: string) => {
+    const updated: CardProfile = {
+      ...profile,
+      fields: {
+        ...profile.fields,
+        coffeeNote: place,
+      },
+    };
+    setProfile(updated);
+    saveProfile(updated);
+    void syncLiveToCloud(updated, visibility, visuals, `Where We Met set to "${place}"`);
+  };
+
   const handleUpdateVisuals = (updated: CardVisuals) => {
     setVisuals(updated);
     saveVisuals(updated);
@@ -566,6 +579,8 @@ export const App: React.FC = () => {
                   edition={edition}
                   visibleFields={visibility[edition]}
                   savedCount={connections.length}
+                  whereWeMetValue={profile.fields.coffeeNote}
+                  onUpdateWhereWeMet={handleUpdateWhereWeMet}
                   onSelectEdition={handleSelectEdition}
                   onToggleField={handleToggleField}
                   onOpenVisualStudio={() => {

@@ -1,11 +1,10 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   BookmarkPlus,
   Camera,
   Check,
   Clock,
-  Coffee,
   Copy,
   ExternalLink,
   Eye,
@@ -13,6 +12,7 @@ import {
   Hand,
   Linkedin,
   Mail,
+  MapPin,
   MessageSquare,
   Phone,
   QrCode,
@@ -83,7 +83,7 @@ function getFieldIcon(key: ContactFieldKey) {
     case "officeHours":
       return <Clock size={16} />;
     case "coffeeNote":
-      return <Coffee size={16} />;
+      return <MapPin size={16} />;
   }
 }
 
@@ -136,6 +136,18 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
   const [whereWeMet, setWhereWeMet] = useState("");
   const [visitorNote, setVisitorNote] = useState("");
   const [showReturnQr, setShowReturnQr] = useState(false);
+
+  // Pre-fill visitor's "Where We Met" reply with the host's chosen Personal place
+  useEffect(() => {
+    if (
+      isVisitorMode &&
+      edition === "personal" &&
+      !whereWeMet &&
+      profile.fields.coffeeNote.trim()
+    ) {
+      setWhereWeMet(profile.fields.coffeeNote.trim());
+    }
+  }, [isVisitorMode, edition, profile.fields.coffeeNote, whereWeMet]);
 
   const visibleFieldSet = useMemo(() => new Set(visibleFields), [visibleFields]);
   const populatedVisibleFields = useMemo(

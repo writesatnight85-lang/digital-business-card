@@ -1679,6 +1679,17 @@ a.contact-value:hover {
   gap: 8px;
 }
 
+.custom-place-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.custom-place-row .studio-input {
+  flex: 1;
+  min-width: 0;
+}
+
 .privacy-toggle-grid {
   display: flex;
   flex-wrap: wrap;

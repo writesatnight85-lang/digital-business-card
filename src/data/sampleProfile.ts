@@ -143,8 +143,8 @@ export const FIELD_METADATA: Record<
     isSensitive: true,
   },
   coffeeNote: {
-    label: "Favorite Local Spot",
-    shortLabel: "Coffee Spot",
+    label: "Where We Met",
+    shortLabel: "Where We Met",
     kind: "text",
   },
 };
@@ -226,7 +226,7 @@ export const SAMPLE_PROFILE: CardProfile = {
     linkedIn: "https://linkedin.com/in/michael-lee-sample",
     personalCell: "(555) 019-4412",
     personalEmail: "michael.sample@studio-mail.example",
-    coffeeNote: "Cedar & Ink Coffee Roasters (corner booth)",
+    coffeeNote: "Coffee Shop",
   },
   editionNotes: {
     school:
@@ -237,6 +237,15 @@ export const SAMPLE_PROFILE: CardProfile = {
       "So glad we crossed paths today! Shoot me a text anytime—the next cup of coffee is on me.",
   },
 };
+
+export const PERSONAL_MET_PRESETS: string[] = [
+  "Coffee Shop",
+  "Community Event",
+  "Restaurant / Dinner",
+  "Through Mutual Friends",
+  "Local Park / Trail",
+  "School / Kids’ Activity",
+];
 
 export const WHERE_WE_MET_SUGGESTIONS: Record<EditionId, string[]> = {
   school: [
@@ -251,12 +260,7 @@ export const WHERE_WE_MET_SUGGESTIONS: Record<EditionId, string[]> = {
     "Campus Visit",
     "EdTech Panel",
   ],
-  personal: [
-    "Local Coffee Shop",
-    "Community Event",
-    "Neighborhood Walk",
-    "Mutual Friends",
-  ],
+  personal: [...PERSONAL_MET_PRESETS],
 };
 
 export function isValidEdition(value: string | null | undefined): value is EditionId {

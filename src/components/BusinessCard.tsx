@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Sparkles,
   UserPlus,
+  X,
 } from "lucide-react";
 import {
   EDITIONS,
@@ -133,6 +134,8 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
   // Back face tab state
   const [hostBackTab, setHostBackTab] = useState<"qr" | "log">("qr");
   const [hostQrMode, setHostQrMode] = useState<"direct" | "web">("direct");
+  const [smsSheetOpen, setSmsSheetOpen] = useState(false);
+  const [smsRecipient, setSmsRecipient] = useState("");
   const [visitorName, setVisitorName] = useState("");
   const [visitorContact, setVisitorContact] = useState("");
   const [whereWeMet, setWhereWeMet] = useState("");
@@ -300,8 +303,8 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
     return vcardEndpointUrl;
   }, [profile, edition, populatedVisibleFields, vcardEndpointUrl, whereWeMet]);
 
-  /** Pre-filled SMS link for the Host to text this exact edition's info + link to someone */
-  const hostTextShareHref = useMemo(() => {
+  /** Pre-filled SMS body for the Host to text this exact edition's info + link */
+  const hostTextShareBody = useMemo(() => {
     const contactBlock = buildFormattedCopyText(
       profile,
       edition,
@@ -311,9 +314,22 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
       edition === "personal" && profile.fields.coffeeNote.trim()
         ? `Great meeting you at ${profile.fields.coffeeNote.trim()}! Here’s my contact info:`
         : `Great connecting with you! Here’s my contact info:`;
-    const body = `${intro}\n\n${contactBlock}\n\nOpen card & save contact: ${shareUrl}`;
-    return `sms:?&body=${encodeURIComponent(body)}`;
+    return `${intro}\n\n${contactBlock}\n\nOpen card & save contact: ${shareUrl}`;
   }, [profile, edition, populatedVisibleFields, shareUrl]);
+
+  const buildHostSmsHref = (rawPhone: string) => {
+    const digits = rawPhone.replace(/[^\d+]/g, "");
+    return `sms:${digits}?&body=${encodeURIComponent(hostTextShareBody)}`;
+  };
+
+  useEffect(() => {
+    if (!smsSheetOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSmsSheetOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [smsSheetOpen]);
 
   const handleSaveContactClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     studioAudio.playChime();
@@ -696,19 +712,18 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                         Scan QR to Add
                       </button>
 
-                      <a
+                      <button
+                        type="button"
                         id="btn-host-text-card"
-                        href={hostTextShareHref}
                         className="btn-gold"
-                        style={{ textDecoration: "none" }}
                         onClick={() => {
-                          studioAudio.playChime();
-                          spawnPop("OPENING TEXT", "gold", 74, 78);
+                          studioAudio.playClick();
+                          setSmsSheetOpen(true);
                         }}
                       >
                         <MessageSquare size={17} />
                         Text Contact Info
-                      </a>
+                      </button>
                     </>
                   )}
                 </div>
@@ -1166,6 +1181,94 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Quick Host SMS Recipient Sheet */}
+      {!isVisitorMode && smsSheetOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sms-sheet-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSmsSheetOpen(false);
+          }}
+        >
+          <div className="modal-sheet" style={{ maxWidth: 420 }}>
+            <div className="modal-header">
+              <div>
+                <h2 id="sms-sheet-title" className="modal-title">
+                  Text My Card
+                </h2>
+                <p className="modal-sub">
+                  Enter their phone number to jump straight into a ready-to-send
+                  text message with your {editionMeta.label} details.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => setSmsSheetOpen(false)}
+                aria-label="Close text prompt"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              className="handoff-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const digits = smsRecipient.replace(/[^\d+]/g, "");
+                if (digits.length < 7) {
+                  onToast("Enter a phone number first (at least 7 digits).");
+                  return;
+                }
+                studioAudio.playChime();
+                setSmsSheetOpen(false);
+                window.location.href = buildHostSmsHref(digits);
+              }}
+            >
+              <div className="field-group">
+                <label htmlFor="host-sms-phone-input" className="field-label">
+                  Their Phone Number
+                </label>
+                <input
+                  id="host-sms-phone-input"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  autoFocus
+                  className="studio-input"
+                  placeholder="(704) 555-1234"
+                  value={smsRecipient}
+                  onChange={(e) => setSmsRecipient(e.target.value)}
+                />
+              </div>
+
+              <button
+                type="submit"
+                id="btn-launch-host-sms"
+                className="btn-primary"
+              >
+                <Send size={16} />
+                Open Text Message
+              </button>
+
+              <a
+                href={buildHostSmsHref("")}
+                className="btn-secondary"
+                style={{ textDecoration: "none" }}
+                onClick={() => {
+                  studioAudio.playClick();
+                  setSmsSheetOpen(false);
+                }}
+              >
+                Pick from Recent Conversations Instead
+              </a>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

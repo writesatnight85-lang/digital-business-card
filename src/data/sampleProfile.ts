@@ -240,6 +240,7 @@ export const SAMPLE_PROFILE: CardProfile = {
 
 export const PERSONAL_MET_PRESETS: string[] = [
   "Coffee Shop",
+  "Family Event",
   "Community Event",
   "Restaurant / Dinner",
   "Through Mutual Friends",

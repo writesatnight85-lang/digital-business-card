@@ -14,16 +14,13 @@ import {
   WifiOff,
 } from "lucide-react";
 import {
-  DEFAULT_GAME_STATE,
   DEFAULT_VISIBILITY,
   DEFAULT_VISUALS,
   EDITIONS,
   SAMPLE_PROFILE,
-  computeCardRank,
   isValidEdition,
 } from "./data/sampleProfile";
 import type {
-  CardGameState,
   CardProfile,
   CardVisuals,
   ContactFieldKey,
@@ -44,7 +41,6 @@ import {
   applyThemeToDocument,
   clearCorruptedStorage,
   loadConnections,
-  loadGameState,
   loadPreferences,
   loadProfile,
   loadVisibility,
@@ -52,7 +48,6 @@ import {
   resetProfileStorage,
   resetVisualsStorage,
   saveConnections,
-  saveGameState,
   savePreferences,
   saveProfile,
   saveVisibility,
@@ -87,7 +82,6 @@ export const App: React.FC = () => {
   const [visibilityResult] = useState(() => loadVisibility());
   const [connectionsResult] = useState(() => loadConnections());
   const [visualsResult] = useState(() => loadVisuals());
-  const [gameResult] = useState(() => loadGameState());
 
   const [theme, setTheme] = useState<ThemeMode>(prefsResult.value.theme);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(
@@ -115,7 +109,6 @@ export const App: React.FC = () => {
   const [connections, setConnections] = useState<SavedConnection[]>(
     connectionsResult.value
   );
-  const [gameState, setGameState] = useState<CardGameState>(gameResult.value);
 
   // Host authentication & live publishing state (used ONLY on /host)
   const [ownerAuthState, setOwnerAuthState] = useState<
@@ -129,8 +122,7 @@ export const App: React.FC = () => {
         (profileResult.corrupted ||
           visibilityResult.corrupted ||
           visualsResult.corrupted)) ||
-      connectionsResult.corrupted ||
-      gameResult.corrupted
+      connectionsResult.corrupted
   );
   const [isOffline, setIsOffline] = useState<boolean>(
     typeof navigator !== "undefined" ? !navigator.onLine : false
@@ -261,26 +253,6 @@ export const App: React.FC = () => {
     setIsFlipped((prev) => !prev);
   };
 
-  const handleGameAction = (
-    kind: "highFive" | "stamp" | "copy" | "save" | "flip"
-  ): boolean => {
-    const xpAward =
-      kind === "save" ? 15 : kind === "highFive" || kind === "stamp" ? 10 : 5;
-    const prevLevel = computeCardRank(gameState.xp).level;
-    const nextXp = gameState.xp + xpAward;
-    const nextLevel = computeCardRank(nextXp).level;
-
-    const updated: CardGameState = {
-      xp: nextXp,
-      highFives: gameState.highFives + (kind === "highFive" ? 1 : 0),
-      stamps: gameState.stamps + (kind === "stamp" ? 1 : 0),
-      flips: gameState.flips + (kind === "flip" ? 1 : 0),
-    };
-    setGameState(updated);
-    saveGameState(updated);
-    return nextLevel > prevLevel;
-  };
-
   const handleSelectEdition = (nextEdition: EditionId) => {
     setEdition(nextEdition);
     showToast(`Switched QR to ${EDITIONS[nextEdition].label}`);
@@ -376,7 +348,6 @@ export const App: React.FC = () => {
   const handleRecoverStorage = () => {
     clearCorruptedStorage();
     setConnections([]);
-    setGameState(DEFAULT_GAME_STATE);
     setStorageCorrupted(false);
     showToast("Reset corrupted local data cleanly");
   };
@@ -564,7 +535,6 @@ export const App: React.FC = () => {
               <BusinessCard
                 profile={profile}
                 visuals={visuals}
-                gameState={gameState}
                 edition={edition}
                 visibleFields={activeVisibleFields}
                 isVisitorMode={effectiveVisitorMode}
@@ -587,7 +557,6 @@ export const App: React.FC = () => {
                       }
                     : undefined
                 }
-                onGameAction={handleGameAction}
                 onSaveConnection={handleSaveConnection}
                 onToast={showToast}
               />

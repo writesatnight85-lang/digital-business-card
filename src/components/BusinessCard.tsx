@@ -19,7 +19,6 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
-  Trophy,
   UserPlus,
 } from "lucide-react";
 import {
@@ -27,10 +26,8 @@ import {
   FIELD_METADATA,
   WHERE_WE_MET_SUGGESTIONS,
   buildEditionShareUrl,
-  computeCardRank,
 } from "../data/sampleProfile";
 import type {
-  CardGameState,
   CardProfile,
   CardVisuals,
   ContactFieldKey,
@@ -59,7 +56,6 @@ interface FloatingPop {
 interface BusinessCardProps {
   profile: CardProfile;
   visuals: CardVisuals;
-  gameState: CardGameState;
   edition: EditionId;
   visibleFields: ContactFieldKey[];
   isVisitorMode: boolean;
@@ -67,7 +63,6 @@ interface BusinessCardProps {
   onFlipToggle: () => void;
   onPreviewVisitor?: () => void;
   onOpenVisualStudio?: () => void;
-  onGameAction: (kind: "highFive" | "stamp" | "copy" | "save" | "flip") => boolean;
   onSaveConnection: (conn: Omit<SavedConnection, "id" | "createdAt">) => void;
   onToast: (message: string) => void;
 }
@@ -107,7 +102,6 @@ function getFieldHref(key: ContactFieldKey, value: string): string | null {
 export const BusinessCard: React.FC<BusinessCardProps> = ({
   profile,
   visuals,
-  gameState,
   edition,
   visibleFields,
   isVisitorMode,
@@ -115,13 +109,11 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
   onFlipToggle,
   onPreviewVisitor,
   onOpenVisualStudio,
-  onGameAction,
   onSaveConnection,
   onToast,
 }) => {
   const editionMeta = EDITIONS[edition];
   const shareUrl = useMemo(() => buildEditionShareUrl(edition), [edition]);
-  const rank = useMemo(() => computeCardRank(gameState.xp), [gameState.xp]);
 
   // 3D pointer & touch-drag tilt state
   const tiltRef = useRef<HTMLDivElement | null>(null);
@@ -132,7 +124,6 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
   const [pops, setPops] = useState<FloatingPop[]>([]);
   const [avatarBounceKey, setAvatarBounceKey] = useState(0);
   const [highFiveStreak, setHighFiveStreak] = useState(0);
-  const [levelFlashKey, setLevelFlashKey] = useState(0);
 
   // Copy feedback state
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -198,24 +189,6 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
     }, 950);
   };
 
-  const awardAction = (
-    kind: "highFive" | "stamp" | "copy" | "save" | "flip",
-    popText: string,
-    tone: "gold" | "emerald",
-    xPct: number,
-    yPct: number
-  ) => {
-    const leveledUp = onGameAction(kind);
-    if (leveledUp) {
-      setLevelFlashKey((k) => k + 1);
-      studioAudio.playLevelUp();
-      spawnPop("LEVEL UP ★", "gold", 50, 14);
-      onToast("Card Leveled Up! Keep exploring.");
-    } else {
-      spawnPop(popText, tone, xPct, yPct);
-    }
-  };
-
   const applyTiltAt = (clientX: number, clientY: number) => {
     const el = tiltRef.current;
     if (!el || isFlipped) return;
@@ -255,9 +228,9 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
       nextStreak >= 5
         ? `HIGH FIVE ×${nextStreak}!`
         : nextStreak === 1
-          ? "+10 HIGH FIVE!"
-          : `+10 STREAK ×${nextStreak}!`;
-    awardAction("highFive", label, "gold", 24, 18);
+          ? "HIGH FIVE!"
+          : `STREAK ×${nextStreak}!`;
+    spawnPop(label, "gold", 24, 18);
   };
 
   const copyToClipboard = async (text: string, keyId: string, toastMsg: string) => {
@@ -276,7 +249,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
       }
       setCopiedKey(keyId);
       studioAudio.playChime();
-      awardAction("copy", "+5 COPIED!", "emerald", 74, 52);
+      spawnPop("COPIED!", "emerald", 74, 52);
       onToast(toastMsg);
       window.setTimeout(() => {
         setCopiedKey((prev) => (prev === keyId ? null : prev));
@@ -303,7 +276,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
       "text/vcard;charset=utf-8"
     );
     studioAudio.playChime();
-    awardAction("save", "+15 SAVED!", "emerald", 32, 78);
+    spawnPop("SAVED!", "emerald", 32, 78);
     onToast(`Saved ${editionMeta.shortLabel} contact card (.vcf)`);
   };
 
@@ -323,7 +296,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
       edition,
     });
     studioAudio.playChime();
-    awardAction("save", "+15 CONNECTED!", "gold", 50, 26);
+    spawnPop("CONNECTED!", "gold", 50, 26);
 
     if (isVisitorMode) {
       setShowReturnQr(true);
@@ -421,26 +394,14 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                     {editionMeta.label} Edition
                   </span>
 
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  {profile.isSampleData && (
                     <span
-                      key={levelFlashKey}
-                      id="card-rank-badge"
-                      className="rank-pill"
-                      title={`Card XP: ${gameState.xp} · Tap portrait, stamp, or flip to level up!`}
+                      className="sample-tag"
+                      title="Using sample school & contact details until approved"
                     >
-                      <Trophy size={11} />
-                      LVL {rank.level}
+                      Sample
                     </span>
-
-                    {profile.isSampleData && (
-                      <span
-                        className="sample-tag"
-                        title="Using sample school & contact details until approved"
-                      >
-                        Sample
-                      </span>
-                    )}
-                  </div>
+                  )}
                 </div>
 
                 {/* Living Hero with Interactive High-Five Portrait / Crest */}
@@ -498,35 +459,6 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                         ? profile.campusTagline
                         : `${profile.schoolName} · ${profile.locationLabel}`}
                     </p>
-                  </div>
-                </div>
-
-                {/* Collector Card Mini RPG Stats + Live XP Bar */}
-                <div className="collector-hud" aria-label="Collector card stats">
-                  <div className="collector-stats-row">
-                    {profile.stats.slice(0, 3).map((stat, idx) => (
-                      <div key={idx} className="stat-chip">
-                        <span className="stat-chip-label">{stat.label}</span>
-                        <span className="stat-chip-val">{stat.value}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="xp-bar-row">
-                    <span className="xp-rank-title">{rank.title}</span>
-                    <div
-                      className="xp-track"
-                      role="progressbar"
-                      aria-valuenow={rank.progressPct}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label="Card interaction level progress"
-                    >
-                      <div
-                        className="xp-fill"
-                        style={{ width: `${Math.max(8, rank.progressPct)}%` }}
-                      />
-                    </div>
-                    <span className="xp-count">{gameState.xp} XP</span>
                   </div>
                 </div>
 
@@ -654,10 +586,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                     type="button"
                     id="btn-flip-to-back"
                     className="btn-gold"
-                    onClick={() => {
-                      awardAction("flip", "+5 FLIP!", "gold", 75, 80);
-                      onFlipToggle();
-                    }}
+                    onClick={onFlipToggle}
                   >
                     {isVisitorMode ? (
                       <>
@@ -677,9 +606,8 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                   <StampSeal
                     stampText={editionMeta.stampText}
                     onStamped={(combo) => {
-                      awardAction(
-                        "stamp",
-                        combo >= 3 ? `COMBO ×${combo}!` : "+10 STAMPED!",
+                      spawnPop(
+                        combo >= 3 ? `COMBO ×${combo}!` : "STAMPED!",
                         "emerald",
                         26,
                         88

@@ -93,15 +93,6 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
     }));
   };
 
-  const updateStat = (idx: number, part: "label" | "value", val: string) => {
-    setDraft((prev) => {
-      const nextStats = prev.stats.map((s, i) =>
-        i === idx ? { ...s, [part]: val } : s
-      );
-      return { ...prev, stats: nextStats };
-    });
-  };
-
   const handleAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -219,7 +210,7 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
             }}
           >
             <Pencil size={15} />
-            Contact &amp; Stats
+            Contact &amp; Bio
           </button>
         </div>
 
@@ -540,33 +531,6 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
                     })
                   }
                 />
-              </div>
-
-              {/* Fun Collector Card Stats */}
-              <div className="field-group editor-full">
-                <span className="field-label">Collector Card Fun Stats (3 Badges)</span>
-                <div className="stat-editor-grid">
-                  {draft.stats.slice(0, 3).map((st, idx) => (
-                    <div key={idx} className="stat-editor-pair">
-                      <input
-                        className="studio-input"
-                        aria-label={`Stat ${idx + 1} label`}
-                        placeholder="Label"
-                        maxLength={14}
-                        value={st.label}
-                        onChange={(e) => updateStat(idx, "label", e.target.value)}
-                      />
-                      <input
-                        className="studio-input"
-                        aria-label={`Stat ${idx + 1} value`}
-                        placeholder="Value"
-                        maxLength={8}
-                        value={st.value}
-                        onChange={(e) => updateStat(idx, "value", e.target.value)}
-                      />
-                    </div>
-                  ))}
-                </div>
               </div>
 
               {(Object.keys(FIELD_METADATA) as ContactFieldKey[]).map((key) => (

@@ -139,6 +139,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
   const [whereWeMet, setWhereWeMet] = useState("");
   const [visitorNote, setVisitorNote] = useState("");
   const [showReturnQr, setShowReturnQr] = useState(false);
+  const whereInputRef = useRef<HTMLInputElement | null>(null);
 
   // Pre-fill visitor's "Where We Met" reply with the host's chosen Personal place
   useEffect(() => {
@@ -954,10 +955,11 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                             Where We Met
                           </label>
                           <input
+                            ref={whereInputRef}
                             id="visitor-where-input"
                             type="text"
                             className="studio-input"
-                            placeholder="e.g. Open House, Coffee Shop..."
+                            placeholder="Pick an event below or type your own..."
                             value={whereWeMet}
                             onChange={(e) => setWhereWeMet(e.target.value)}
                             maxLength={120}
@@ -978,6 +980,24 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                                 {chip}
                               </button>
                             ))}
+                            <button
+                              type="button"
+                              className={`met-chip ${
+                                whereWeMet.trim() !== "" &&
+                                !WHERE_WE_MET_SUGGESTIONS[edition].includes(
+                                  whereWeMet
+                                )
+                                  ? "is-selected"
+                                  : ""
+                              }`}
+                              onClick={() => {
+                                studioAudio.playClick();
+                                setWhereWeMet("");
+                                whereInputRef.current?.focus();
+                              }}
+                            >
+                              Other (Write In)
+                            </button>
                           </div>
                         </div>
 

@@ -250,16 +250,20 @@ export const PERSONAL_MET_PRESETS: string[] = [
 
 export const WHERE_WE_MET_SUGGESTIONS: Record<EditionId, string[]> = {
   school: [
-    "Back-to-School Night",
-    "Morning Drop-Off",
-    "PTA / Family Coffee",
-    "Student Showcase",
+    "Open House",
+    "Campus Tour / Visit",
+    "Orientation / Info Night",
+    "Parent-Teacher Conference",
+    "Student Showcase / Awards",
+    "Graduation / Ceremony",
   ],
   work: [
+    "District Meeting",
     "Principals Summit",
-    "District Workshop",
+    "Conference / Workshop",
     "Campus Visit",
-    "EdTech Panel",
+    "Panel / Presentation",
+    "Community Partnership",
   ],
   personal: [...PERSONAL_MET_PRESETS],
 };

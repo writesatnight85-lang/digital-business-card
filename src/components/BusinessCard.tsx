@@ -132,7 +132,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
 
   // Back face tab state
   const [hostBackTab, setHostBackTab] = useState<"qr" | "log">("qr");
-  const [hostQrMode, setHostQrMode] = useState<"web" | "direct">("web");
+  const [hostQrMode, setHostQrMode] = useState<"direct" | "web">("direct");
   const [visitorName, setVisitorName] = useState("");
   const [visitorContact, setVisitorContact] = useState("");
   const [whereWeMet, setWhereWeMet] = useState("");
@@ -781,7 +781,9 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                     <p className="back-subtitle">
                       {isVisitorMode
                         ? "Share a quick note & where we met—no account or server needed."
-                        : "Let them scan this code to open their tailored version of your card."}
+                        : hostQrMode === "direct"
+                          ? "Any iPhone or Android camera can scan this to add you straight to contacts."
+                          : "Backup QR: opens your interactive web card so they can view & share back."}
                     </p>
                   </div>
 
@@ -837,17 +839,6 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                         <div className="met-chips-row" style={{ justifyContent: "center" }}>
                           <button
                             type="button"
-                            id="btn-qr-mode-web"
-                            className={`met-chip ${hostQrMode === "web" ? "is-selected" : ""}`}
-                            onClick={() => {
-                              studioAudio.playClick();
-                              setHostQrMode("web");
-                            }}
-                          >
-                            Interactive Web Card QR
-                          </button>
-                          <button
-                            type="button"
                             id="btn-qr-mode-direct"
                             className={`met-chip ${hostQrMode === "direct" ? "is-selected" : ""}`}
                             onClick={() => {
@@ -856,6 +847,17 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                             }}
                           >
                             Instant Camera Contact QR
+                          </button>
+                          <button
+                            type="button"
+                            id="btn-qr-mode-web"
+                            className={`met-chip ${hostQrMode === "web" ? "is-selected" : ""}`}
+                            onClick={() => {
+                              studioAudio.playClick();
+                              setHostQrMode("web");
+                            }}
+                          >
+                            Web Card QR (Backup)
                           </button>
                         </div>
 

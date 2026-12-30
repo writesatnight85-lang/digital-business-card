@@ -390,28 +390,43 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
 
   const buildReplyEmailHref = () => {
     if (!allowedEmail) return "#";
-    const subject = `Great meeting you${whereWeMet.trim() ? ` at ${whereWeMet.trim()}` : ""}!`;
-    const bodyLines = [
-      `Hi ${profile.fullName.split(" ")[0] || "there"},`,
-      "",
-      `Great connecting with you${whereWeMet.trim() ? ` at ${whereWeMet.trim()}` : ""}!`,
+    const subject = visitorName.trim()
+      ? `Great meeting you — ${visitorName.trim()}`
+      : "Great meeting you!";
+    const firstName = profile.fullName.split(" ")[0] || "Michael";
+    const infoLines = [
       visitorName.trim() ? `Name: ${visitorName.trim()}` : "",
       visitorContact.trim() ? `Best way to reach me: ${visitorContact.trim()}` : "",
+      whereWeMet.trim() ? `Where we met: ${whereWeMet.trim()}` : "",
       visitorNote.trim() ? `Note: ${visitorNote.trim()}` : "",
     ].filter(Boolean);
+    const bodyLines = [
+      `Hi ${firstName},`,
+      "",
+      infoLines.length > 0
+        ? "Great meeting you! Here is my contact info:"
+        : "Great meeting you! Wanted to send over my info so we stay in touch.",
+      ...infoLines,
+    ];
     return `mailto:${encodeURIComponent(allowedEmail)}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(bodyLines.join("\n"))}`;
   };
 
   const buildReplySmsHref = () => {
-    if (!allowedPhone) return "#";
+    if (edition !== "personal" || !allowedPhone) return "#";
     const digits = allowedPhone.replace(/[^\d+]/g, "");
-    const text = `Hi ${profile.fullName.split(" ")[0] || "Michael"}! This is ${
-      visitorName.trim() || "a new connection"
-    }${whereWeMet.trim() ? ` — we met at ${whereWeMet.trim()}` : ""}.${
-      visitorNote.trim() ? ` ${visitorNote.trim()}` : ""
-    }`;
+    const firstName = profile.fullName.split(" ")[0] || "Michael";
+    const infoLines = [
+      visitorName.trim() ? `Name: ${visitorName.trim()}` : "",
+      visitorContact.trim() ? `Reach me: ${visitorContact.trim()}` : "",
+      whereWeMet.trim() ? `Where we met: ${whereWeMet.trim()}` : "",
+      visitorNote.trim() ? `Note: ${visitorNote.trim()}` : "",
+    ].filter(Boolean);
+    const text =
+      infoLines.length > 0
+        ? `Hi ${firstName}! Great meeting you!\n${infoLines.join("\n")}`
+        : `Hi ${firstName}! Great meeting you—wanted to text you my info so we stay connected!`;
     return `sms:${digits}?&body=${encodeURIComponent(text)}`;
   };
 
@@ -903,7 +918,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                       >
                         <div className="field-group">
                           <label htmlFor="visitor-name-input" className="field-label">
-                            Your Name or Nickname *
+                            Your Name or Nickname
                           </label>
                           <input
                             id="visitor-name-input"
@@ -913,7 +928,6 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                             value={visitorName}
                             onChange={(e) => setVisitorName(e.target.value)}
                             maxLength={80}
-                            required
                           />
                         </div>
 
@@ -943,7 +957,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                             id="visitor-where-input"
                             type="text"
                             className="studio-input"
-                            placeholder="e.g. Science Showcase, Coffee Shop..."
+                            placeholder="e.g. Open House, Coffee Shop..."
                             value={whereWeMet}
                             onChange={(e) => setWhereWeMet(e.target.value)}
                             maxLength={120}
@@ -974,20 +988,59 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                           <textarea
                             id="visitor-note-input"
                             className="studio-textarea"
-                            placeholder="Great chatting about robotics club!"
+                            placeholder="Great chatting today!"
                             value={visitorNote}
                             onChange={(e) => setVisitorNote(e.target.value)}
                             maxLength={240}
                           />
                         </div>
 
+                        {/* Direct Send Choices: Text + Email for Personal; Email ONLY for School & Work */}
+                        <div className="return-qr-actions">
+                          {edition === "personal" && allowedPhone && (
+                            <a
+                              id="btn-send-reply-sms"
+                              href={buildReplySmsHref()}
+                              className="btn-primary"
+                              style={{ textDecoration: "none" }}
+                              onClick={() => {
+                                studioAudio.playChime();
+                                onToast("Opening text message to Michael...");
+                              }}
+                            >
+                              <MessageSquare size={16} />
+                              Send via Text
+                            </a>
+                          )}
+
+                          {allowedEmail && (
+                            <a
+                              id="btn-send-reply-email"
+                              href={buildReplyEmailHref()}
+                              className={
+                                edition === "personal" && allowedPhone
+                                  ? "btn-gold"
+                                  : "btn-primary"
+                              }
+                              style={{ textDecoration: "none" }}
+                              onClick={() => {
+                                studioAudio.playChime();
+                                onToast("Opening email to Michael...");
+                              }}
+                            >
+                              <Send size={16} />
+                              Send via Email
+                            </a>
+                          )}
+                        </div>
+
                         <button
                           type="submit"
                           id="btn-generate-return-qr"
-                          className="btn-primary"
+                          className="btn-secondary"
                         >
-                          <QrCode size={17} />
-                          Create Return QR & Save Memory
+                          <QrCode size={15} />
+                          Or Show Return QR Code Instead
                         </button>
                       </form>
                     ) : (
@@ -1004,33 +1057,37 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
 
                         <p className="back-subtitle" style={{ textAlign: "center" }}>
                           Hold this up so Principal Lee can scan you straight into
-                          contacts—or send a quick pre-filled hello below:
+                          contacts—or send directly below:
                         </p>
 
                         <div className="return-qr-actions">
-                          {allowedEmail && (
+                          {edition === "personal" && allowedPhone && (
                             <a
-                              id="btn-send-reply-email"
-                              href={buildReplyEmailHref()}
+                              id="btn-send-reply-sms-qr"
+                              href={buildReplySmsHref()}
                               className="btn-primary"
                               style={{ textDecoration: "none" }}
                               onClick={() => studioAudio.playChime()}
                             >
-                              <Send size={15} />
-                              Send Email
+                              <MessageSquare size={15} />
+                              Send via Text
                             </a>
                           )}
 
-                          {allowedPhone && edition === "personal" && (
+                          {allowedEmail && (
                             <a
-                              id="btn-send-reply-sms"
-                              href={buildReplySmsHref()}
-                              className="btn-gold"
+                              id="btn-send-reply-email-qr"
+                              href={buildReplyEmailHref()}
+                              className={
+                                edition === "personal" && allowedPhone
+                                  ? "btn-gold"
+                                  : "btn-primary"
+                              }
                               style={{ textDecoration: "none" }}
                               onClick={() => studioAudio.playChime()}
                             >
-                              <MessageSquare size={15} />
-                              Send Text
+                              <Send size={15} />
+                              Send via Email
                             </a>
                           )}
 

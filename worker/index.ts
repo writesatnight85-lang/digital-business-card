@@ -417,7 +417,7 @@ export default {
         status: 200,
         headers: {
           "Content-Type": "text/vcard; charset=utf-8",
-          "Content-Disposition": `inline; filename="${slug}-${edition}.vcf"`,
+          "Content-Disposition": `inline; filename="${slug}.vcf"`,
           "Cache-Control": "no-store",
           "X-Content-Type-Options": "nosniff",
           "Referrer-Policy": "no-referrer",

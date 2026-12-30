@@ -322,11 +322,11 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
       downloadTextFile(
-        `${slug || "contact"}-${edition}.vcf`,
+        `${slug || "contact"}.vcf`,
         vcf,
         "text/vcard;charset=utf-8"
       );
-      onToast(`Saved ${editionMeta.shortLabel} contact card (.vcf)`);
+      onToast("Saved contact card (.vcf)");
       return;
     }
 
@@ -438,24 +438,28 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
               <div className="card-holo-sweep" aria-hidden="true" />
 
               <div className="card-inner">
-                <div className="card-top-meta">
-                  <span
-                    id="active-edition-badge"
-                    className={`edition-chip ${edition === "personal" ? "is-personal" : ""}`}
-                  >
-                    <span className="edition-chip-dot" aria-hidden="true" />
-                    {editionMeta.label} Edition
-                  </span>
+                {(!isVisitorMode || profile.isSampleData) && (
+                  <div className="card-top-meta">
+                    {!isVisitorMode && (
+                      <span
+                        id="active-edition-badge"
+                        className={`edition-chip ${edition === "personal" ? "is-personal" : ""}`}
+                      >
+                        <span className="edition-chip-dot" aria-hidden="true" />
+                        {editionMeta.label} Edition
+                      </span>
+                    )}
 
-                  {profile.isSampleData && (
-                    <span
-                      className="sample-tag"
-                      title="Using sample school & contact details until approved"
-                    >
-                      Sample
-                    </span>
-                  )}
-                </div>
+                    {profile.isSampleData && (
+                      <span
+                        className="sample-tag"
+                        title="Using sample school & contact details until approved"
+                      >
+                        Sample
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 {/* Living Hero with Interactive High-Five Portrait / Crest */}
                 <div className="card-hero">
@@ -549,6 +553,15 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                   ) : (
                     populatedVisibleFields.map((key) => {
                       const meta = FIELD_METADATA[key];
+                      const displayLabel = isVisitorMode
+                        ? key === "personalCell"
+                          ? "Mobile"
+                          : key === "personalEmail"
+                            ? "Email"
+                            : key === "schoolEmail"
+                              ? "Email"
+                              : meta.label
+                        : meta.label;
                       const value = profile.fields[key];
                       const href = getFieldHref(key, value);
                       const isCopied = copiedKey === key;
@@ -558,14 +571,14 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                           <div className="contact-row-main">
                             <span
                               className={`contact-icon-badge ${
-                                meta.isSensitive ? "is-gold" : ""
+                                !isVisitorMode && meta.isSensitive ? "is-gold" : ""
                               }`}
                               aria-hidden="true"
                             >
                               {getFieldIcon(key)}
                             </span>
                             <div className="contact-text-group">
-                              <span className="contact-label">{meta.label}</span>
+                              <span className="contact-label">{displayLabel}</span>
                               {href ? (
                                 <a
                                   href={href}
@@ -618,17 +631,19 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                   )}
                 </div>
 
-                <div className="privacy-reassurance-line">
-                  <ShieldCheck
-                    size={15}
-                    color={isPersonalHidden ? "#00962b" : "#cfa15a"}
-                  />
-                  <span>
-                    {isPersonalHidden
-                      ? "Personal cell stays private in this edition."
-                      : "Personal Circle edition — includes personal cell."}
-                  </span>
-                </div>
+                {!isVisitorMode && (
+                  <div className="privacy-reassurance-line">
+                    <ShieldCheck
+                      size={15}
+                      color={isPersonalHidden ? "#00962b" : "#cfa15a"}
+                    />
+                    <span>
+                      {isPersonalHidden
+                        ? "Personal cell stays private in this edition."
+                        : "Personal Circle edition — includes personal cell."}
+                    </span>
+                  </div>
+                )}
 
                 <div className="card-primary-actions">
                   <a
@@ -664,7 +679,11 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
 
                 <div className="card-stamp-footer">
                   <StampSeal
-                    stampText={editionMeta.stampText}
+                    stampText={
+                      isVisitorMode
+                        ? "NICE TO MEET YOU"
+                        : editionMeta.stampText
+                    }
                     onStamped={(combo) => {
                       spawnPop(
                         combo >= 3 ? `COMBO ×${combo}!` : "STAMPED!",
@@ -673,7 +692,11 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                         88
                       );
                       if (combo === 1) {
-                        onToast(`Stamped: ${editionMeta.stampText}`);
+                        onToast(
+                          isVisitorMode
+                            ? "Stamped: NICE TO MEET YOU"
+                            : `Stamped: ${editionMeta.stampText}`
+                        );
                       }
                     }}
                   />

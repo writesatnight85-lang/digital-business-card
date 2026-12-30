@@ -1,4 +1,3 @@
-import { EDITIONS } from "../data/sampleProfile";
 import type {
   CardProfile,
   ContactFieldKey,
@@ -90,9 +89,10 @@ export function buildProfileVCard(
   if (visible.has("officeHours") && profile.fields.officeHours.trim()) {
     noteParts.push(`Open Hours: ${profile.fields.officeHours.trim()}`);
   }
-  noteParts.push(`${EDITIONS[edition].label} Card`);
 
-  lines.push(`NOTE:${escapeVCardText(noteParts.join(" · "))}`);
+  if (noteParts.length > 0) {
+    lines.push(`NOTE:${escapeVCardText(noteParts.join(" · "))}`);
+  }
   lines.push("END:VCARD");
 
   return lines.join("\r\n");
@@ -251,10 +251,10 @@ export function buildFormattedCopyText(
   visibleFields: ContactFieldKey[]
 ): string {
   const visible = new Set<ContactFieldKey>(visibleFields);
-  const rows: string[] = [
-    `${profile.fullName} — ${profile.roleTitle}`,
-    edition !== "personal" ? profile.schoolName : EDITIONS.personal.label,
-  ];
+  const rows: string[] = [`${profile.fullName} — ${profile.roleTitle}`];
+  if (edition !== "personal" && profile.schoolName.trim()) {
+    rows.push(profile.schoolName.trim());
+  }
 
   const fieldOrder: Array<[ContactFieldKey, string]> = [
     ["schoolEmail", "Email"],

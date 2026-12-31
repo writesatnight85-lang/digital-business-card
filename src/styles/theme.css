@@ -1127,6 +1127,14 @@ button {
   margin: 3px 0 0;
   font-size: 0.86rem;
   color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.hero-location {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.35;
 }
 
 /* Editorial Quote Strip */

@@ -521,13 +521,20 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({
                       {profile.fullName}
                     </h1>
                     <p className="hero-role">{profile.roleTitle}</p>
-                    <p className="hero-school">
-                      {edition === "personal"
-                        ? profile.campusTagline
-                        : profile.locationLabel.trim()
-                          ? `${profile.schoolName} · ${profile.locationLabel.trim()}`
-                          : profile.schoolName}
-                    </p>
+                    {edition === "personal" ? (
+                      profile.campusTagline.trim() && (
+                        <p className="hero-school">{profile.campusTagline}</p>
+                      )
+                    ) : (
+                      <>
+                        <p className="hero-school">{profile.schoolName}</p>
+                        {profile.locationLabel.trim() && (
+                          <p className="hero-location">
+                            {profile.locationLabel.trim()}
+                          </p>
+                        )}
+                      </>
+                    )}
                   </div>
                 </div>
 
